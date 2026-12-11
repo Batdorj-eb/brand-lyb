@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Lyb",
-  description: "Дэлгүүрээр зочлох эсвэл өөрийн дэлгүүрээ бүртгүүлэх.",
+  description: "Дэлгүүрээ нээж, бараагаа Brand Lyb-ээр зар.",
 };
 
 export default function LandingPage() {
@@ -18,7 +18,7 @@ export default function LandingPage() {
         <p className="text-sm text-white/55">Олон дэлгүүр · нэг хаяг</p>
         <h1 className="mt-3 max-w-xl text-4xl font-black tracking-tight sm:text-5xl">Lyb-д тавтай морил</h1>
         <p className="mt-4 max-w-lg text-base leading-7 text-white/75">
-          Бүртгэлтэй дэлгүүрүүдээр зочилж бараа үзэх, эсвэл өөрийн дэлгүүрээ энэ талбарт бүртгүүлэх.
+          Дэлгүүрээ нээж, бараагаа брендээр нь бүртгээд Brand Lyb-ээр зар. Эсвэл бүртгэлтэй дэлгүүрүүдийн барааг үз.
         </p>
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
@@ -30,7 +30,7 @@ export default function LandingPage() {
               <span className="block text-xs font-semibold tracking-[0.14em] text-[#ff6a00]">ЗОЧЛОХ</span>
               <span className="mt-2 block text-2xl font-bold">Дэлгүүрээр зочлох</span>
             </span>
-            <span className="mt-6 text-sm text-[#666]">Бүртгэлтэй дэлгүүрүүдийн нүүр рүү орно.</span>
+            <span className="mt-6 text-sm text-[#666]">Зарах бараа, брэнд, дэлгүүрүүдийг нэг нүүрнээс үзнэ.</span>
           </Link>
 
           <Link
@@ -41,7 +41,7 @@ export default function LandingPage() {
               <span className="block text-xs font-semibold tracking-[0.14em] text-white/80">БҮРТГҮҮЛЭХ</span>
               <span className="mt-2 block text-2xl font-bold">Дэлгүүр бүртгүүлэх</span>
             </span>
-            <span className="mt-6 text-sm text-white/85">Дэлгүүрийн бүртгэлийн форм руу шилжинэ.</span>
+            <span className="mt-6 text-sm text-white/85">Дэлгүүр нээгээд бараагаа байршуулж зарна.</span>
           </Link>
         </div>
       </main>
