@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function BrandPage({ params }: { params: Promise<{ slug: string }> }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#f7f7f7]" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-background" />}>
       <BrandRoute params={params} />
     </Suspense>
   );

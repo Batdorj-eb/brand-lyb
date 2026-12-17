@@ -16,7 +16,7 @@ export function ShopView({ slug }: { slug: string }) {
   const listed = products.filter((item) => item.storeSlug === store.slug);
 
   return (
-    <div className="min-h-dvh bg-[#f7f7f7] text-[#222]">
+    <div className="min-h-dvh bg-background text-foreground">
       <SiteHeader />
       <main className="mx-auto max-w-[1200px] px-4 py-8">
         <div className="flex items-start gap-4">
@@ -29,11 +29,16 @@ export function ShopView({ slug }: { slug: string }) {
           )}
           <div>
             <h1 className="text-3xl font-black">{store.name}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#555]">{store.about}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{store.about}</p>
             <dl className="mt-3 space-y-1 text-sm">
               <div>Эзэмшигч: {store.owner}</div>
               <div>Утас: {store.phone}</div>
               <div>И-мэйл: {store.email}</div>
+              {store.accountNumber ? (
+                <div>
+                  Данс: {store.bankName} {store.accountNumber.replace(/(\d{4})(?=\d)/g, "$1 ")}
+                </div>
+              ) : null}
             </dl>
             <Link href={`/products/new?store=${store.slug}`} className="mt-4 inline-block text-sm font-semibold text-[#ff6a00]">
               Энэ дэлгүүрт бараа нэмэх
@@ -42,7 +47,7 @@ export function ShopView({ slug }: { slug: string }) {
         </div>
         <h2 className="mt-8 text-base font-bold">Зарах бараа</h2>
         {listed.length === 0 ? (
-          <p className="mt-3 text-sm text-[#777]">Энэ дэлгүүр бараа байршуулаагүй байна.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Энэ дэлгүүр бараа байршуулаагүй байна.</p>
         ) : (
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {listed.map((product) => {

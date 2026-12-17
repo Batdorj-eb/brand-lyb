@@ -17,7 +17,7 @@ export function BrandView({ slug }: { slug: string }) {
   const featured = brand.featuredWeek === currentWeek;
 
   return (
-    <div className="min-h-dvh bg-[#f7f7f7] text-[#222]">
+    <div className="min-h-dvh bg-background text-foreground">
       <SiteHeader />
       <main className="mx-auto max-w-[1200px] px-4 py-8">
         <div className="flex items-center gap-4">
@@ -28,13 +28,13 @@ export function BrandView({ slug }: { slug: string }) {
           </div>
         </div>
         {featured ? (
-          <p className="mt-3 text-sm text-[#c2410c]">
+          <p className="mt-3 text-sm text-[#c2410c] dark:text-[#ffb080]">
             Төлбөртэй · {weekLabel(currentWeek)} нүүрэнд харагдана.
           </p>
         ) : null}
         <h2 className="mt-8 text-base font-bold">Энэ брэндийн бараа</h2>
         {listed.length === 0 ? (
-          <p className="mt-3 text-sm text-[#777]">Энэ брендээр бараа алга.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Энэ брендээр бараа алга.</p>
         ) : (
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {listed.map((product) => {

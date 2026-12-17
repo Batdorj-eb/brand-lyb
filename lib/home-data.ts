@@ -8,6 +8,8 @@ export type Store = {
   email: string;
   about: string;
   image: string | null;
+  bankName?: string;
+  accountNumber?: string;
 };
 
 export type Brand = {

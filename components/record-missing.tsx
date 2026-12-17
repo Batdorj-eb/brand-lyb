@@ -3,7 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 
 export function RecordMissing({ title }: { title: string }) {
   return (
-    <div className="min-h-dvh bg-[#f7f7f7] text-[#222]">
+    <div className="min-h-dvh bg-background text-foreground">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 py-16">
         <h1 className="text-3xl font-black">{title}</h1>

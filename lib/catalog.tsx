@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Brand, Product, Store } from "@/lib/home-data";
+import { categories as fallbackCategories, type Brand, type Product, type Store } from "@/lib/home-data";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4001";
 
@@ -11,6 +11,7 @@ type CatalogValue = {
   status: CatalogStatus;
   error: string;
   currentWeek: string;
+  categories: string[];
   stores: Store[];
   brands: Brand[];
   products: Product[];
@@ -23,6 +24,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<CatalogStatus>("loading");
   const [error, setError] = useState("");
   const [currentWeek, setCurrentWeek] = useState("");
+  const [categories, setCategories] = useState<string[]>(fallbackCategories);
   const [stores, setStores] = useState<Store[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -33,11 +35,13 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error("Каталог уншиж чадсангүй");
       const data = (await response.json()) as {
         currentWeek: string;
+        categories?: string[];
         stores: Store[];
         brands: Brand[];
         products: Product[];
       };
       setCurrentWeek(data.currentWeek);
+      if (Array.isArray(data.categories) && data.categories.length) setCategories(data.categories);
       setStores(data.stores);
       setBrands(data.brands);
       setProducts(data.products);
@@ -54,8 +58,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   const value = useMemo(
-    () => ({ status, error, currentWeek, stores, brands, products, reload }),
-    [brands, currentWeek, error, products, reload, status, stores],
+    () => ({ status, error, currentWeek, categories, stores, brands, products, reload }),
+    [brands, categories, currentWeek, error, products, reload, status, stores],
   );
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;

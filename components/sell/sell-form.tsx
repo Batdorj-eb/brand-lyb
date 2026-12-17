@@ -30,16 +30,16 @@ export function SellForm() {
     };
   }, []);
 
-  if (session === "loading") return <p className="text-sm text-[#666]">Ачаалж байна</p>;
+  if (session === "loading") return <p className="text-sm text-muted-foreground">Ачаалж байна</p>;
   if (!session || session.user.role !== "store_admin" || !session.store) {
     return (
-      <div className="rounded-2xl border border-[#eee] bg-white p-6 text-sm leading-6 text-[#444]">
+      <div className="rounded-2xl border border-border bg-card p-6 text-sm leading-6 text-foreground/80">
         <p>Бараа нэмэхийн тулд дэлгүүрийн админаар нэвтэрнэ. Дэлгүүр байхгүй бол эхлээд бүртгүүлнэ.</p>
         <div className="mt-4 flex gap-4 font-semibold">
           <Link href="/admin/login" className="text-[#ff6a00]">
             Нэвтрэх
           </Link>
-          <Link href="/register" className="text-[#222]">
+          <Link href="/register" className="text-foreground">
             Дэлгүүр нээх
           </Link>
         </div>

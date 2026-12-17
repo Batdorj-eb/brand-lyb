@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#f7f7f7]" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-background" />}>
       <ProductRoute params={params} />
     </Suspense>
   );

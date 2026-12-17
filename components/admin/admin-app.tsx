@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SiteHeader } from "@/components/site-header";
+import { LogoMark } from "@/components/logo-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import type { Store } from "@/lib/home-data";
 import { StorePanel } from "@/components/admin/store-panel";
 import { SystemPanel } from "@/components/admin/system-panel";
@@ -12,6 +15,7 @@ export type SessionUser = {
   email: string;
   name: string;
   role: "system_admin" | "store_admin";
+  access?: "full" | "readonly";
 };
 
 type Session = { user: SessionUser; store: Store | null };
@@ -43,44 +47,67 @@ export function AdminApp() {
     router.refresh();
   }
 
+  if (!session) {
+    return (
+      <div className="min-h-dvh bg-muted/40 text-foreground">
+        <p className="px-4 py-8 text-sm text-muted-foreground">Ачаалж байна</p>
+      </div>
+    );
+  }
+
+  if (session.user.role === "system_admin") {
+    return (
+      <div className="min-h-dvh bg-muted/40 text-foreground">
+        <header className="flex h-14 items-center justify-between gap-3 border-b bg-card px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <LogoMark className="h-7 w-auto" />
+            <Separator orientation="vertical" className="h-6" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium">Системийн админ</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {session.user.name} · {session.user.access === "readonly" ? "Зөвхөн унших" : "Бүтэн эрх"}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button type="button" variant="outline" onClick={() => void logout()}>
+              Гарах
+            </Button>
+          </div>
+        </header>
+        <main className="mx-auto max-w-[1280px] px-4 py-6">
+          <SystemPanel selfId={session.user.id} access={session.user.access === "readonly" ? "readonly" : "full"} />
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-dvh bg-[#f7f7f7] text-[#222]">
-      <SiteHeader />
-      <main className="mx-auto max-w-[1200px] px-4 py-8">
-        {session ? (
-          <>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold tracking-[0.14em] text-[#ff6a00]">
-                  {session.user.role === "system_admin" ? "СИСТЕМИЙН АДМИН" : "ДЭЛГҮҮРИЙН АДМИН"}
-                </p>
-                <h1 className="mt-2 text-3xl font-black">
-                  {session.user.role === "system_admin" ? "Brand Lyb удирдлага" : (session.store?.name ?? "Дэлгүүр")}
-                </h1>
-                <p className="mt-2 text-sm text-[#666]">
-                  {session.user.name} · {session.user.email}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="h-10 rounded-full border border-[#ddd] bg-white px-4 text-sm font-semibold hover:border-[#222]"
-              >
-                Гарах
-              </button>
-            </div>
-            <div className="mt-8">
-              {session.user.role === "system_admin" ? (
-                <SystemPanel selfId={session.user.id} />
-              ) : session.store ? (
-                <StorePanel store={session.store} />
-              ) : (
-                <p className="text-sm text-[#666]">Энэ хэрэглэгчид дэлгүүр холбогдоогүй байна.</p>
-              )}
-            </div>
-          </>
+    <div className="min-h-dvh bg-muted/40 text-foreground">
+      <header className="flex h-14 items-center justify-between gap-3 border-b bg-card px-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <LogoMark className="h-7 w-auto" />
+          <Separator orientation="vertical" className="h-6" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Дэлгүүрийн админ</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {session.store?.name ?? "Дэлгүүр"} · {session.user.name}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Button type="button" variant="outline" onClick={() => void logout()}>
+            Гарах
+          </Button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-[1280px] px-4 py-6">
+        {session.store ? (
+          <StorePanel store={session.store} />
         ) : (
-          <p className="text-sm text-[#666]">Ачаалж байна</p>
+          <p className="text-sm text-muted-foreground">Энэ хэрэглэгчид дэлгүүр холбогдоогүй байна.</p>
         )}
       </main>
     </div>

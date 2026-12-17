@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="mn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brand Lyb / Mobile preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #eae1d5; color: #211a16; font-family: Inter, "Segoe UI", Arial, sans-serif }
+  main { width: min(1512px, 100%); margin: auto; padding: 30px clamp(16px, 4vw, 56px) 48px }
+  header { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 1px solid #c8b9a8 }
+  h1, h2, p { margin: 0 }
+  h1 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: clamp(37px, 4.5vw, 60px); letter-spacing: -.025em; line-height: 1 }
+  h2 { font-size: 15px; letter-spacing: .06em }
+  .eyebrow { font-weight: 600; color: #8c4425; letter-spacing: .16em; font-size: 11px; margin-bottom: 8px }
+  .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+  button, .control { font: inherit; font-size: 13px; font-weight: 650; color: #201b17; background: #f8f5ef; border: 1px solid #c8b9a8; border-radius: 9px; padding: 9px 13px; text-decoration: none; cursor: pointer }
+  .primary { background: #d7976f; border-color: #d7976f }
+  :focus-visible { outline: 3px solid #8c4425; outline-offset: 3px }
+  section { margin-top: 21px }
+  .note { color: #665c53; font-size: 13px; margin-top: 6px }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 253px), 1fr)); gap: 20px; margin-top: 15px }
+  figure { margin: 0; min-width: 0 }
+  svg.phone { display: block; width: 100%; height: auto; max-width: 390px; border-radius: 15px; box-shadow: 0 0 0 1px #cec2b4, 0 8px 20px #22180b18 }
+  figcaption { margin-top: 10px; font-size: 13px; font-weight: 680 }
+  figcaption small { display: block; color: #665c53; font-size: 11px; font-weight: 400; margin-top: 3px; overflow-wrap: anywhere }
+  #single { max-width: 390px; margin: 24px auto 0 }
+  #single .tools { justify-content: center; margin-bottom: 18px }
+  [hidden] { display: none !important }
+  svg a:hover .hit { fill: #d7976f19; stroke: #8c4425; stroke-width: 1px }
+  @media (min-width: 1120px) { .row { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+  .purchase-board .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 30px }
+  .purchase-board figure { width: min(390px, 100%) }
+</style>
+<main>
+  <header>
+    <div><p class="eyebrow">FIGMA KIT / MOBILE WEB / MN</p><h1>Brand Lyb / Mobile</h1></div>
+    <div class="tools">
+      <a class="control primary" href="#screen-welcome">Прототип эхлүүлэх</a>
+      <a class="control" href="preview.html#all">Бүх дэлгэц</a>
+      <button id="export" type="button">Figma-д SVG татах</button>
+    </div>
+  </header>
+  <div id="board"></div>
+  <section id="single" hidden>
+    <nav class="tools" aria-label="Прототипийн урсгал">
+      <a class="control" href="#screen-welcome">Каталог</a>
+      <a class="control" href="#screen-register">Худалдагч</a>
+      <a class="control" href="#screen-system">Системийн админ</a>
+    </nav>
+    <div id="device"></div>
+  </section>
+</main>
+<script src="code.js"></script>
+<script>
+  const esc = value => String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[c]);
+  function svgLayer(d, interactive) {
+    const offset = `transform="translate(${d.x} ${d.y})"`;
+    if (d.type === "box") {
+      return `<rect ${offset} width="${d.w}" height="${d.h}" rx="${d.r}" fill="${d.fill}" ${d.stroke ? `stroke="${d.stroke}"` : ""} ${d.opacity !== undefined ? `opacity="${d.opacity}"` : ""}/>`;
+    }
+    if (d.type === "photo") return `<image x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" aria-label="${esc(d.name)}" href="data:image/jpeg;base64,${palaisPhoto()}"/>`;
+    if (d.type === "text") {
+      const lines = d.value.split("\n");
+      const lh = d.h / lines.length;
+      const x = d.align === "center" ? d.w / 2 : d.align === "right" ? d.w : 0;
+      const anchor = { left: "start", center: "middle", right: "end" }[d.align];
+      const family = d.family === DISPLAY_FONT ? `${DISPLAY_FONT}, Georgia, serif` : `${BODY_FONT}, Segoe UI, Arial, sans-serif`;
+      return `<text ${offset} data-limit="${d.w}" font-family="${esc(family)}" font-size="${d.size}" font-weight="${d.weight}" fill="${d.fill}" letter-spacing="${d.tracking}" text-anchor="${anchor}">${lines.map((l, i) =>
+        `<tspan x="${x}" y="${(i + .5) * lh + d.size * .35}">${esc(l)}</tspan>`).join("")}</text>`;
+    }
+    if (d.type === "svg") return `<svg x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" viewBox="${d.view}">${d.art}</svg>`;
+    const child = `<g ${offset} aria-label="${esc(d.name)}">${d.children.map(item => svgLayer(item, interactive)).join("")}${
+      interactive && d.to ? `<rect class="hit" width="${d.w}" height="${d.h}" rx="9" fill="transparent"/>` : ""}</g>`;
+    return interactive && d.to ? `<a href="#screen-${d.to}" aria-label="${esc(d.name)}">${child}</a>` : child;
+  }
+  function phone(s, interactive) {
+    return `<svg class="phone" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="${interactive ? "group" : "img"}" aria-label="${esc(s.name)}"><rect width="${W}" height="${H}" fill="${s.fill}"/>${s.layers.map(d => svgLayer(d, interactive)).join("")}</svg>`;
+  }
+  function preview(s) {
+    return `<figure data-id="${s.id}">${phone(s, true)}<figcaption><a href="#screen-${s.id}" style="color:inherit">${esc(s.name)}</a><small>${esc(s.route)}</small></figcaption></figure>`;
+  }
+  const board = document.querySelector("#board");
+  const single = document.querySelector("#single");
+  const device = document.querySelector("#device");
+  const purchaseOnly = new URLSearchParams(location.search).get("view") === "purchase";
+  const shownSections = purchaseOnly
+    ? [{ name: "ХУДАЛДАН АВАХ", note: "Барааны дэлгэрэнгүй → дэлгүүрийн банкны данс", rows: ["product", "payment"] }]
+    : sections;
+  board.classList.toggle("purchase-board", purchaseOnly);
+  board.innerHTML = shownSections.map(section => `<section><h2>${esc(section.name)}</h2><p class="note">${esc(section.note)}</p><div class="row">${section.rows.map(id => preview(screens[id])).join("")}</div></section>`).join("");
+  function update() {
+    const id = location.hash.startsWith("#screen-") ? location.hash.slice(8) : "";
+    const s = Object.hasOwn(screens, id) ? screens[id] : undefined;
+    board.hidden = Boolean(s);
+    single.hidden = !s;
+    if (s) device.innerHTML = preview(s);
+    else device.replaceChildren();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", update);
+  update();
+  document.querySelector("#export").addEventListener("click", () => {
+    const id = location.hash.startsWith("#screen-") ? location.hash.slice(8) : "";
+    const selected = Object.hasOwn(screens, id) ? screens[id] : undefined;
+    const gap = 32;
+    const exportW = Math.max(...sections.map(section => section.rows.length)) * (W + gap) - gap;
+    const exportH = sections.length * (H + 58) - gap;
+    const art = selected ? phone(selected, false) : `<svg xmlns="http://www.w3.org/2000/svg" width="${exportW}" height="${exportH}" viewBox="0 0 ${exportW} ${exportH}">${
+      sections.map((section, row) => section.rows.map((key, col) => `<g transform="translate(${col * (W + gap)} ${row * (H + 58)})"><text x="0" y="17" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700">${esc(screens[key].name)}</text><g transform="translate(0 26)">${phone(screens[key], false)}</g></g>`).join("")).join("")}</svg>`;
+    const url = URL.createObjectURL(new Blob([art], { type: "image/svg+xml" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `brand-lyb-${selected ? selected.id : "mobile"}.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+</script>

@@ -31,7 +31,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-2xl border border-[#eee] bg-white p-6 sm:p-8">
+    <form onSubmit={onSubmit} className="rounded-2xl border border-border bg-card p-6 sm:p-8">
       <label className="block text-sm">
         <span className="font-medium">И-мэйл</span>
         <input
@@ -39,7 +39,7 @@ export function LoginForm() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           autoComplete="username"
-          className="mt-1.5 h-11 w-full rounded-lg border border-[#e4e4e4] px-3 outline-none focus:border-[#ff6a00]"
+          className="mt-1.5 h-11 w-full rounded-lg border border-input bg-background px-3 text-foreground outline-none focus:border-primary"
         />
       </label>
       <label className="mt-4 block text-sm">
@@ -49,7 +49,7 @@ export function LoginForm() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="current-password"
-          className="mt-1.5 h-11 w-full rounded-lg border border-[#e4e4e4] px-3 outline-none focus:border-[#ff6a00]"
+          className="mt-1.5 h-11 w-full rounded-lg border border-input bg-background px-3 text-foreground outline-none focus:border-primary"
         />
       </label>
       {error ? <p className="mt-4 text-sm text-[#dc2626]">{error}</p> : null}
@@ -60,7 +60,7 @@ export function LoginForm() {
       >
         {pending ? "Нэвтэрч байна" : "Нэвтрэх"}
       </button>
-      <div className="mt-6 space-y-1 text-xs leading-5 text-[#777]">
+      <div className="mt-6 space-y-1 text-xs leading-5 text-muted-foreground">
         <p>Системийн админ: admin@brandlyb.mn / admin123</p>
         <p>Дэлгүүрийн админ жишээ: nomad@lyb.shop / store123</p>
       </div>

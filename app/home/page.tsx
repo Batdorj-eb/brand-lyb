@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 
 export default function MarketplaceHome() {
   return (
-    <div className="min-h-full bg-[#f7f7f7] text-[#222]">
-      <Suspense fallback={<div className="min-h-dvh bg-[#f7f7f7]" />}>
+    <div className="min-h-full bg-background text-foreground">
+      <Suspense fallback={<div className="min-h-dvh bg-background" />}>
         <HomeChrome />
         <HomeContent />
       </Suspense>
-      <footer className="border-t border-[#eee] bg-white">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-1 px-4 py-6 text-sm text-[#777] sm:flex-row sm:items-center sm:justify-between">
+      <footer className="border-t border-border bg-card">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-1 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>Lyb — дэлгүүрүүд бараагаа нэг платформоор зарна.</p>
           <p>© 2026 Lyb</p>
         </div>

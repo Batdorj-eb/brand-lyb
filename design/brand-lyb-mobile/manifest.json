@@ -1,0 +1,9 @@
+{
+  "name": "Brand Lyb Mobile",
+  "id": "1571215260844390001",
+  "api": "1.0.0",
+  "editorType": ["figma"],
+  "main": "code.js",
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}

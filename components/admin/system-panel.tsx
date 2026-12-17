@@ -1,12 +1,51 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ImageField } from "@/components/image-field";
-import { VerifiedBadge } from "@/components/verified-badge";
 import { ApiError, backend } from "@/lib/backend";
 import { useCatalog } from "@/lib/catalog";
-import { categories, weekLabel } from "@/lib/home-data";
+import { weekLabel } from "@/lib/home-data";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type Page<T> = {
   page: number;
@@ -15,7 +54,7 @@ type Page<T> = {
   items: T[];
 };
 
-type MenuId = "stores" | "users" | "products" | "brands" | "featured" | "logs" | "authentic";
+type MenuId = "stores" | "users" | "admins" | "categories" | "products" | "brands" | "featured" | "logs" | "authentic";
 
 type StoreItem = {
   id: string;
@@ -28,11 +67,14 @@ type StoreItem = {
   image: string | null;
 };
 
+type AccessLevel = "full" | "readonly";
+
 type UserItem = {
   id: string;
   name: string;
   email: string;
   role: string;
+  access: AccessLevel;
   storeName: string | null;
   createdAt: string;
 };
@@ -69,13 +111,25 @@ type LogItem = {
 
 const menus: { id: MenuId; label: string }[] = [
   { id: "stores", label: "Дэлгүүр" },
-  { id: "users", label: "Хэрэглэгч" },
+  { id: "users", label: "Дэлгүүр эзэмшигч" },
+  { id: "admins", label: "Админ" },
+  { id: "categories", label: "Ангилал" },
   { id: "products", label: "Бараа" },
   { id: "brands", label: "Брэнд" },
   { id: "featured", label: "Онцлох" },
   { id: "logs", label: "Log" },
-  { id: "authentic", label: "Authentic баталгаа" },
+  { id: "authentic", label: "Authentic" },
 ];
+
+const WriteContext = createContext(true);
+
+function useCanWrite() {
+  return useContext(WriteContext);
+}
+
+function accessLabel(access: string) {
+  return access === "readonly" ? "Зөвхөн унших" : "Бүтэн эрх";
+}
 
 const when = new Intl.DateTimeFormat("mn-MN", {
   year: "numeric",
@@ -88,31 +142,34 @@ const when = new Intl.DateTimeFormat("mn-MN", {
   timeZone: "Asia/Ulaanbaatar",
 });
 
-const fieldClass = "mt-1.5 h-11 w-full rounded-lg border border-[#e4e4e4] px-3 outline-none focus:border-[#ff6a00]";
-
-export function SystemPanel({ selfId }: { selfId: string }) {
+export function SystemPanel({ selfId, access }: { selfId: string; access: AccessLevel }) {
   const [menu, setMenu] = useState<MenuId>("stores");
 
   return (
-    <div className="grid gap-4 md:grid-cols-[220px_1fr] md:items-start">
-      <aside className="rounded-md bg-white p-2">
-        <nav aria-label="Системийн админ" className="grid gap-1">
-          {menus.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={menu === item.id ? "page" : undefined}
-              onClick={() => setMenu(item.id)}
-              className="rounded-md px-3 py-2 text-left text-sm hover:bg-[#fafafa] aria-[current=page]:bg-[#fff1e8] aria-[current=page]:font-semibold aria-[current=page]:text-[#ff6a00]"
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-      </aside>
+    <WriteContext.Provider value={access === "full"}>
+    <div className="grid items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <nav aria-label="Системийн админ" className="flex gap-1 overflow-x-auto rounded-xl bg-card p-2 ring-1 ring-foreground/10 lg:grid">
+        {menus.map((item) => (
+          <Button
+            key={item.id}
+            type="button"
+            variant="ghost"
+            aria-current={menu === item.id ? "page" : undefined}
+            onClick={() => setMenu(item.id)}
+            className={cn(
+              "shrink-0 justify-start",
+              menu === item.id && "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary",
+            )}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </nav>
       <section className="min-w-0">
         {menu === "stores" ? <StoreList key="stores" /> : null}
-        {menu === "users" ? <UserList key="users" selfId={selfId} /> : null}
+        {menu === "users" ? <UserList key="users" selfId={selfId} role="store_admin" title="Дэлгүүр эзэмшигч" /> : null}
+        {menu === "admins" ? <UserList key="admins" selfId={selfId} role="system_admin" title="Админ" /> : null}
+        {menu === "categories" ? <CategoryList key="categories" /> : null}
         {menu === "products" ? <ProductList key="products" /> : null}
         {menu === "brands" ? <BrandList key="brands" /> : null}
         {menu === "featured" ? <FeaturedList key="featured" /> : null}
@@ -120,6 +177,7 @@ export function SystemPanel({ selfId }: { selfId: string }) {
         {menu === "authentic" ? <AuthenticList key="authentic" /> : null}
       </section>
     </div>
+    </WriteContext.Provider>
   );
 }
 
@@ -136,10 +194,9 @@ function useListRefresh() {
 function StoreList() {
   const { tick, refresh } = useListRefresh();
   const [editing, setEditing] = useState<StoreItem | null>(null);
-  const [error, setError] = useState("");
 
   return (
-    <div>
+    <>
       {editing ? (
         <StoreEditor
           key={editing.id}
@@ -151,54 +208,62 @@ function StoreList() {
           }}
         />
       ) : null}
-      <ActionError message={error} />
-      <PagedList<StoreItem>
+      <PagedTable<StoreItem>
         title="Дэлгүүр"
         path="/admin/stores"
         empty="Дэлгүүр алга."
         reloadKey={tick}
-        render={(item) => (
-          <Row
-            title={item.name}
-            meta={`${item.owner} · ${item.phone} · ${item.email}`}
-            href={`/shops/${item.slug}`}
-            extra={
+        columns={["Нэр", "Эзэмшигч", "Утас", "И-мэйл", ""]}
+        renderRow={(item) => (
+          <TableRow>
+            <TableCell className="font-medium">
+              <Link href={`/shops/${item.slug}`} className="hover:text-primary">
+                {item.name}
+              </Link>
+            </TableCell>
+            <TableCell>{item.owner}</TableCell>
+            <TableCell>{item.phone}</TableCell>
+            <TableCell className="max-w-48 truncate">{item.email}</TableCell>
+            <TableCell className="text-right">
               <RowActions
-                onEdit={() => {
-                  setError("");
-                  setEditing(item);
+                onEdit={() => setEditing(item)}
+                message={`«${item.name}» дэлгүүрийг устгах уу? Бараа болон дэлгүүрийн админ хамт устана.`}
+                onDelete={async () => {
+                  await remove(`/admin/stores/${item.id}`);
+                  if (editing?.id === item.id) setEditing(null);
+                  await refresh();
                 }}
-                onDelete={() =>
-                  void runDelete(
-                    `/admin/stores/${item.id}`,
-                    `«${item.name}» дэлгүүрийг устгах уу? Бараа болон дэлгүүрийн админ хамт устана.`,
-                    setError,
-                    async () => {
-                      if (editing?.id === item.id) setEditing(null);
-                      await refresh();
-                    },
-                  )
-                }
               />
-            }
-          />
+            </TableCell>
+          </TableRow>
         )}
       />
-    </div>
+    </>
   );
 }
 
-function UserList({ selfId }: { selfId: string }) {
+function UserList({
+  selfId,
+  role,
+  title,
+}: {
+  selfId: string;
+  role: "store_admin" | "system_admin";
+  title: string;
+}) {
   const { tick, refresh } = useListRefresh();
   const [editing, setEditing] = useState<UserItem | null>(null);
-  const [error, setError] = useState("");
+  const owners = role === "store_admin";
+  const canWrite = useCanWrite();
+  const [creating, setCreating] = useState(false);
 
   return (
-    <div>
+    <>
       {editing ? (
         <UserEditor
           key={editing.id}
           item={editing}
+          withAccess={!owners}
           onClose={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null);
@@ -206,44 +271,63 @@ function UserList({ selfId }: { selfId: string }) {
           }}
         />
       ) : null}
-      <ActionError message={error} />
-      <PagedList<UserItem>
-        title="Хэрэглэгч"
-        path="/admin/users"
-        empty="Хэрэглэгч алга."
+      {creating ? (
+        <AdminCreate
+          onClose={() => setCreating(false)}
+          onSaved={async () => {
+            setCreating(false);
+            await refresh();
+          }}
+        />
+      ) : null}
+      <PagedTable<UserItem>
+        title={title}
+        path={`/admin/users?role=${role}`}
+        empty={owners ? "Дэлгүүр эзэмшигч алга." : "Админ алга."}
         reloadKey={tick}
-        render={(item) => (
-          <Row
-            title={item.name}
-            meta={`${item.email} · ${roleLabel(item.role)}${item.storeName ? ` · ${item.storeName}` : ""} · ${when.format(new Date(item.createdAt))}`}
-            extra={
+        action={
+          !owners && canWrite ? (
+            <Button type="button" size="sm" onClick={() => setCreating(true)}>
+              Админ нэмэх
+            </Button>
+          ) : null
+        }
+        columns={owners ? ["Нэр", "И-мэйл", "Дэлгүүр", "Бүртгэсэн", ""] : ["Нэр", "И-мэйл", "Зэрэглэл", "Бүртгэсэн", ""]}
+        renderRow={(item) => (
+          <TableRow>
+            <TableCell className="font-medium">{item.name}</TableCell>
+            <TableCell className="max-w-48 truncate">{item.email}</TableCell>
+            {owners ? (
+              <TableCell>{item.storeName ?? "—"}</TableCell>
+            ) : (
+              <TableCell>
+                <Badge variant={item.access === "readonly" ? "secondary" : "default"}>{accessLabel(item.access)}</Badge>
+              </TableCell>
+            )}
+            <TableCell className="whitespace-nowrap text-muted-foreground">{when.format(new Date(item.createdAt))}</TableCell>
+            <TableCell className="text-right">
               <RowActions
-                onEdit={() => {
-                  setError("");
-                  setEditing(item);
-                }}
+                onEdit={() => setEditing(item)}
+                message={
+                  item.storeName
+                    ? `«${item.name}» хэрэглэгч, «${item.storeName}» дэлгүүр болон барааг устгах уу?`
+                    : `«${item.name}» хэрэглэгчийг устгах уу?`
+                }
                 onDelete={
                   item.id === selfId
                     ? undefined
-                    : () =>
-                        void runDelete(
-                          `/admin/users/${item.id}`,
-                          item.storeName
-                            ? `«${item.name}» хэрэглэгч, «${item.storeName}» дэлгүүр болон барааг устгах уу?`
-                            : `«${item.name}» хэрэглэгчийг устгах уу?`,
-                          setError,
-                          async () => {
-                            if (editing?.id === item.id) setEditing(null);
-                            await refresh();
-                          },
-                        )
+                    : async () => {
+                        await remove(`/admin/users/${item.id}`);
+                        if (editing?.id === item.id) setEditing(null);
+                        await refresh();
+                      }
                 }
               />
-            }
-          />
+            </TableCell>
+          </TableRow>
         )}
       />
-    </div>
+    </>
   );
 }
 
@@ -255,6 +339,7 @@ function AuthenticList() {
   const { tick, refresh } = useListRefresh();
   const [editing, setEditing] = useState<ProductItem | null>(null);
   const [error, setError] = useState("");
+  const canWrite = useCanWrite();
 
   async function verify(id: string) {
     setError("");
@@ -267,7 +352,7 @@ function AuthenticList() {
   }
 
   return (
-    <div>
+    <>
       {editing ? (
         <ProductEditor
           key={editing.id}
@@ -279,59 +364,59 @@ function AuthenticList() {
           }}
         />
       ) : null}
-      <ActionError message={error} />
-      <PagedList<ProductItem>
+      <PagedTable<ProductItem>
         title="Authentic баталгаа"
         path="/admin/authentic"
         empty="Бараа алга."
-        reloadKey={tick}
         note="Тэмдэг авах нь заавал биш. Баталсан бараа илүү найдвартай харагдана."
-        render={(item) => (
-          <Row
-            title={item.name}
-            href={`/products/${item.id}`}
-            meta={`${item.brandName} · ${item.storeName} · ${item.price}`}
-            extra={
-              <div className="flex flex-wrap items-center gap-2">
-                {item.verified ? (
-                  <VerifiedBadge />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void verify(item.id)}
-                    className="h-9 shrink-0 rounded-full bg-[#222] px-4 text-sm font-semibold text-white hover:bg-black"
-                  >
-                    Authentic гэж батлах
-                  </button>
-                )}
-                <RowActions
-                  onEdit={() => {
-                    setError("");
-                    setEditing(item);
-                  }}
-                  onDelete={() =>
-                    void runDelete(`/admin/products/${item.id}`, `«${item.name}» барааг устгах уу?`, setError, async () => {
-                      if (editing?.id === item.id) setEditing(null);
-                      await refresh();
-                    })
-                  }
-                />
-              </div>
-            }
-          />
+        error={error}
+        reloadKey={tick}
+        columns={["Бараа", "Брэнд", "Дэлгүүр", "Үнэ", "Төлөв", ""]}
+        renderRow={(item) => (
+          <TableRow>
+            <TableCell className="font-medium">
+              <Link href={`/products/${item.id}`} className="hover:text-primary">
+                {item.name}
+              </Link>
+            </TableCell>
+            <TableCell>{item.brandName}</TableCell>
+            <TableCell>{item.storeName}</TableCell>
+            <TableCell>{item.price}</TableCell>
+            <TableCell>
+              {item.verified ? (
+                <Badge>Authentic</Badge>
+              ) : canWrite ? (
+                <Button type="button" size="sm" onClick={() => void verify(item.id)}>
+                  Батлах
+                </Button>
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              )}
+            </TableCell>
+            <TableCell className="text-right">
+              <RowActions
+                onEdit={() => setEditing(item)}
+                message={`«${item.name}» барааг устгах уу?`}
+                onDelete={async () => {
+                  await remove(`/admin/products/${item.id}`);
+                  if (editing?.id === item.id) setEditing(null);
+                  await refresh();
+                }}
+              />
+            </TableCell>
+          </TableRow>
         )}
       />
-    </div>
+    </>
   );
 }
 
 function ProductSection({ title, path, empty }: { title: string; path: string; empty: string }) {
   const { tick, refresh } = useListRefresh();
   const [editing, setEditing] = useState<ProductItem | null>(null);
-  const [error, setError] = useState("");
 
   return (
-    <div>
+    <>
       {editing ? (
         <ProductEditor
           key={editing.id}
@@ -343,48 +428,48 @@ function ProductSection({ title, path, empty }: { title: string; path: string; e
           }}
         />
       ) : null}
-      <ActionError message={error} />
-      <PagedList<ProductItem>
+      <PagedTable<ProductItem>
         title={title}
         path={path}
         empty={empty}
         reloadKey={tick}
-        render={(item) => (
-          <Row
-            title={item.name}
-            href={`/products/${item.id}`}
-            meta={`${item.brandName} · ${item.storeName} · ${item.category} · ${item.price}`}
-            extra={
-              <div className="flex flex-wrap items-center gap-2">
-                {item.verified ? <VerifiedBadge /> : null}
-                <RowActions
-                  onEdit={() => {
-                    setError("");
-                    setEditing(item);
-                  }}
-                  onDelete={() =>
-                    void runDelete(`/admin/products/${item.id}`, `«${item.name}» барааг устгах уу?`, setError, async () => {
-                      if (editing?.id === item.id) setEditing(null);
-                      await refresh();
-                    })
-                  }
-                />
-              </div>
-            }
-          />
+        columns={["Бараа", "Брэнд", "Дэлгүүр", "Ангилал", "Үнэ", ""]}
+        renderRow={(item) => (
+          <TableRow>
+            <TableCell className="font-medium">
+              <Link href={`/products/${item.id}`} className="hover:text-primary">
+                {item.name}
+              </Link>
+              {item.verified ? <Badge className="ml-2">Authentic</Badge> : null}
+            </TableCell>
+            <TableCell>{item.brandName}</TableCell>
+            <TableCell>{item.storeName}</TableCell>
+            <TableCell>{item.category}</TableCell>
+            <TableCell className="whitespace-nowrap">{item.price}</TableCell>
+            <TableCell className="text-right">
+              <RowActions
+                onEdit={() => setEditing(item)}
+                message={`«${item.name}» барааг устгах уу?`}
+                onDelete={async () => {
+                  await remove(`/admin/products/${item.id}`);
+                  if (editing?.id === item.id) setEditing(null);
+                  await refresh();
+                }}
+              />
+            </TableCell>
+          </TableRow>
         )}
       />
-    </div>
+    </>
   );
 }
 
 function BrandList() {
   const { tick, refresh } = useListRefresh();
   const [editing, setEditing] = useState<BrandItem | null>(null);
-  const [error, setError] = useState("");
 
   return (
-    <div>
+    <>
       {editing ? (
         <BrandEditor
           key={editing.id}
@@ -396,50 +481,44 @@ function BrandList() {
           }}
         />
       ) : null}
-      <ActionError message={error} />
-      <PagedList<BrandItem>
+      <PagedTable<BrandItem>
         title="Брэнд"
         path="/admin/brands"
         empty="Брэнд алга."
         reloadKey={tick}
-        render={(item) => (
-          <Row
-            title={item.name}
-            href={`/brands/${item.slug}`}
-            meta={item.featuredWeek ? `Онцлох · ${weekLabel(item.featuredWeek)}` : "Онцлоогүй"}
-            extra={
+        columns={["Нэр", "Онцлох", ""]}
+        renderRow={(item) => (
+          <TableRow>
+            <TableCell className="font-medium">
+              <Link href={`/brands/${item.slug}`} className="hover:text-primary">
+                {item.name}
+              </Link>
+            </TableCell>
+            <TableCell>{item.featuredWeek ? weekLabel(item.featuredWeek) : "—"}</TableCell>
+            <TableCell className="text-right">
               <RowActions
-                onEdit={() => {
-                  setError("");
-                  setEditing(item);
+                onEdit={() => setEditing(item)}
+                message={`«${item.name}» брэндийг устгах уу? Энэ брэндийн бараа хамт устана.`}
+                onDelete={async () => {
+                  await remove(`/admin/brands/${item.id}`);
+                  if (editing?.id === item.id) setEditing(null);
+                  await refresh();
                 }}
-                onDelete={() =>
-                  void runDelete(
-                    `/admin/brands/${item.id}`,
-                    `«${item.name}» брэндийг устгах уу? Энэ брэндийн бараа хамт устана.`,
-                    setError,
-                    async () => {
-                      if (editing?.id === item.id) setEditing(null);
-                      await refresh();
-                    },
-                  )
-                }
               />
-            }
-          />
+            </TableCell>
+          </TableRow>
         )}
       />
-    </div>
+    </>
   );
 }
 
 function FeaturedList() {
   const { tick, refresh } = useListRefresh();
   const [editing, setEditing] = useState<BrandItem | null>(null);
-  const [error, setError] = useState("");
 
   return (
-    <div>
+    <>
       {editing ? (
         <FeaturedEditor
           key={editing.id}
@@ -451,50 +530,46 @@ function FeaturedList() {
           }}
         />
       ) : null}
-      <ActionError message={error} />
-      <PagedList<BrandItem>
+      <PagedTable<BrandItem>
         title="Онцлох"
         path="/admin/featured"
         empty="Онцлох брэнд алга."
         reloadKey={tick}
-        render={(item) => (
-          <Row
-            title={item.name}
-            href={`/brands/${item.slug}`}
-            meta={`Төлбөртэй · ${weekLabel(item.featuredWeek ?? "")}`}
-            extra={
+        columns={["Брэнд", "Долоо хоног", ""]}
+        renderRow={(item) => (
+          <TableRow>
+            <TableCell className="font-medium">
+              <Link href={`/brands/${item.slug}`} className="hover:text-primary">
+                {item.name}
+              </Link>
+            </TableCell>
+            <TableCell>{weekLabel(item.featuredWeek ?? "")}</TableCell>
+            <TableCell className="text-right">
               <RowActions
-                onEdit={() => {
-                  setError("");
-                  setEditing(item);
+                editLabel="Засах"
+                deleteLabel="Хасах"
+                onEdit={() => setEditing(item)}
+                message={`«${item.name}» брэндийг онцлохоос хасах уу? Брэнд өөрөө үлдэнэ.`}
+                onDelete={async () => {
+                  await remove(`/admin/featured/${item.id}`);
+                  if (editing?.id === item.id) setEditing(null);
+                  await refresh();
                 }}
-                onDelete={() =>
-                  void runDelete(
-                    `/admin/featured/${item.id}`,
-                    `«${item.name}» брэндийг онцлохоос хасах уу? Брэнд өөрөө үлдэнэ.`,
-                    setError,
-                    async () => {
-                      if (editing?.id === item.id) setEditing(null);
-                      await refresh();
-                    },
-                  )
-                }
               />
-            }
-          />
+            </TableCell>
+          </TableRow>
         )}
       />
-    </div>
+    </>
   );
 }
 
 function LogList() {
   const { tick, refresh } = useListRefresh();
   const [editing, setEditing] = useState<LogItem | null>(null);
-  const [error, setError] = useState("");
 
   return (
-    <div>
+    <>
       {editing ? (
         <LogEditor
           key={editing.id}
@@ -506,34 +581,38 @@ function LogList() {
           }}
         />
       ) : null}
-      <ActionError message={error} />
-      <PagedList<LogItem>
+      <PagedTable<LogItem>
         title="Log"
         path="/admin/logs"
         empty="Үйлдэл бүртгэгдээгүй байна."
         reloadKey={tick}
-        render={(item) => (
-          <Row
-            title={item.detail}
-            meta={`${when.format(new Date(item.createdAt))} · ${item.actorName ?? "Систем"}${item.actorRole ? ` · ${roleLabel(item.actorRole)}` : ""}${item.actorEmail ? ` · ${item.actorEmail}` : ""}`}
-            extra={
+        columns={["Огноо", "Хэн", "Бичлэг", ""]}
+        renderRow={(item) => (
+          <TableRow>
+            <TableCell className="whitespace-nowrap text-muted-foreground">{when.format(new Date(item.createdAt))}</TableCell>
+            <TableCell>
+              <p>{item.actorName ?? "Систем"}</p>
+              <p className="text-xs text-muted-foreground">
+                {item.actorRole ? roleLabel(item.actorRole) : ""}
+                {item.actorEmail ? ` · ${item.actorEmail}` : ""}
+              </p>
+            </TableCell>
+            <TableCell className="max-w-md whitespace-normal">{item.detail}</TableCell>
+            <TableCell className="text-right">
               <RowActions
-                onEdit={() => {
-                  setError("");
-                  setEditing(item);
+                onEdit={() => setEditing(item)}
+                message="Энэ логийг устгах уу?"
+                onDelete={async () => {
+                  await remove(`/admin/logs/${item.id}`);
+                  if (editing?.id === item.id) setEditing(null);
+                  await refresh();
                 }}
-                onDelete={() =>
-                  void runDelete(`/admin/logs/${item.id}`, "Энэ логийг устгах уу?", setError, async () => {
-                    if (editing?.id === item.id) setEditing(null);
-                    await refresh();
-                  })
-                }
               />
-            }
-          />
+            </TableCell>
+          </TableRow>
         )}
       />
-    </div>
+    </>
   );
 }
 
@@ -560,33 +639,87 @@ function StoreEditor({ item, onClose, onSaved }: { item: StoreItem; onClose: () 
       <TextField label="Эзэмшигч" value={ownerName} onChange={setOwnerName} />
       <TextField label="Утас" value={phone} onChange={setPhone} />
       <TextField label="И-мэйл" value={email} onChange={setEmail} />
-      <ImageField label="Дэлгүүрийн зураг" value={image} onChange={setImage} />
-      <label className="block text-sm sm:col-span-2">
-        <span className="font-medium">Товч тайлбар</span>
-        <textarea value={about} onChange={(event) => setAbout(event.target.value)} rows={3} className="mt-1.5 w-full rounded-lg border border-[#e4e4e4] px-3 py-2 outline-none focus:border-[#ff6a00]" />
-      </label>
+      <div className="sm:col-span-2">
+        <ImageField label="Дэлгүүрийн зураг" value={image} onChange={setImage} />
+      </div>
+      <Field label="Товч тайлбар" className="sm:col-span-2">
+        <Textarea value={about} onChange={(event) => setAbout(event.target.value)} rows={3} />
+      </Field>
     </Editor>
   );
 }
 
-function UserEditor({ item, onClose, onSaved }: { item: UserItem; onClose: () => void; onSaved: () => Promise<void> }) {
+function UserEditor({
+  item,
+  withAccess,
+  onClose,
+  onSaved,
+}: {
+  item: UserItem;
+  withAccess: boolean;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
   const [name, setName] = useState(item.name);
   const [email, setEmail] = useState(item.email);
+  const [access, setAccess] = useState<AccessLevel>(item.access === "readonly" ? "readonly" : "full");
   return (
     <Editor
       title={`${item.name} засах`}
       onClose={onClose}
-      onSubmit={() => backend(`/admin/users/${item.id}`, { method: "PATCH", body: JSON.stringify({ name, email }) })}
+      onSubmit={() =>
+        backend(`/admin/users/${item.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(withAccess ? { name, email, access } : { name, email }),
+        })
+      }
       onSaved={onSaved}
     >
       <TextField label="Нэр" value={name} onChange={setName} />
       <TextField label="И-мэйл" value={email} onChange={setEmail} />
+      {withAccess ? <AccessField value={access} onChange={setAccess} /> : null}
     </Editor>
   );
 }
 
+function AdminCreate({ onClose, onSaved }: { onClose: () => void; onSaved: () => Promise<void> }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [access, setAccess] = useState<AccessLevel>("readonly");
+  return (
+    <Editor
+      title="Админ нэмэх"
+      onClose={onClose}
+      onSubmit={() => backend("/admin/users", { method: "POST", body: JSON.stringify({ name, email, password, access }) })}
+      onSaved={onSaved}
+    >
+      <TextField label="Нэр" value={name} onChange={setName} />
+      <TextField label="И-мэйл" value={email} onChange={setEmail} />
+      <TextField label="Нууц үг" value={password} onChange={setPassword} type="password" />
+      <AccessField value={access} onChange={setAccess} />
+    </Editor>
+  );
+}
+
+function AccessField({ value, onChange }: { value: AccessLevel; onChange: (value: AccessLevel) => void }) {
+  return (
+    <Field label="Зэрэглэл">
+      <Select value={value} onValueChange={(next) => onChange(next === "readonly" ? "readonly" : "full")}>
+        <SelectTrigger className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="full">Бүтэн эрх</SelectItem>
+          <SelectItem value="readonly">Зөвхөн унших</SelectItem>
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
 function ProductEditor({ item, onClose, onSaved }: { item: ProductItem; onClose: () => void; onSaved: () => Promise<void> }) {
-  const { brands } = useCatalog();
+  const { brands, categories } = useCatalog();
   const [name, setName] = useState(item.name);
   const [price, setPrice] = useState(item.price);
   const [category, setCategory] = useState(item.category);
@@ -596,7 +729,7 @@ function ProductEditor({ item, onClose, onSaved }: { item: ProductItem; onClose:
   const [image, setImage] = useState(item.image ?? "");
   const options = brands.some((brand) => brand.slug === item.brandSlug)
     ? brands
-    : [{ slug: item.brandSlug, name: item.brandName, featuredWeek: null }, ...brands];
+    : [{ slug: item.brandSlug, name: item.brandName, featuredWeek: null, image: null }, ...brands];
   const categoryOptions = categories.includes(category) ? categories : [category, ...categories];
 
   return (
@@ -613,33 +746,42 @@ function ProductEditor({ item, onClose, onSaved }: { item: ProductItem; onClose:
     >
       <TextField label="Барааны нэр" value={name} onChange={setName} />
       <TextField label="Үнэ" value={price} onChange={setPrice} />
-      <label className="block text-sm">
-        <span className="font-medium">Ангилал</span>
-        <select value={category} onChange={(event) => setCategory(event.target.value)} className={fieldClass}>
-          {categoryOptions.map((entry) => (
-            <option key={entry} value={entry}>
-              {entry}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block text-sm">
-        <span className="font-medium">Брэнд</span>
-        <select value={brandSlug} onChange={(event) => setBrandSlug(event.target.value)} className={fieldClass}>
-          {options.map((brand) => (
-            <option key={brand.slug} value={brand.slug}>
-              {brand.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block text-sm sm:col-span-2">
-        <span className="font-medium">Тайлбар</span>
-        <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} className="mt-1.5 w-full rounded-lg border border-[#e4e4e4] px-3 py-2 outline-none focus:border-[#ff6a00]" />
-      </label>
-      <ImageField label="Барааны зураг" value={image} onChange={setImage} />
+      <Field label="Ангилал">
+        <Select value={category} onValueChange={setCategory}>
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {categoryOptions.map((entry) => (
+              <SelectItem key={entry} value={entry}>
+                {entry}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field label="Брэнд">
+        <Select value={brandSlug} onValueChange={setBrandSlug}>
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((brand) => (
+              <SelectItem key={brand.slug} value={brand.slug}>
+                {brand.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field label="Тайлбар" className="sm:col-span-2">
+        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
+      </Field>
+      <div className="sm:col-span-2">
+        <ImageField label="Барааны зураг" value={image} onChange={setImage} />
+      </div>
       <label className="flex items-center gap-2 text-sm sm:col-span-2">
-        <input type="checkbox" checked={verified} onChange={(event) => setVerified(event.target.checked)} />
+        <Checkbox checked={verified} onCheckedChange={(value) => setVerified(value === true)} />
         <span className="font-medium">Authentic баталгаатай</span>
       </label>
     </Editor>
@@ -664,8 +806,10 @@ function BrandEditor({ item, onClose, onSaved }: { item: BrandItem; onClose: () 
     >
       <TextField label="Брэндийн нэр" value={name} onChange={setName} />
       <TextField label="Онцлох долоо хоног" value={featuredWeek} onChange={setFeaturedWeek} placeholder="2026-W50" />
-      <ImageField label="Брэндийн зураг" value={image} onChange={setImage} />
-      <p className="text-sm text-[#666] sm:col-span-2">Хоосон орхивол онцлохоос хасагдана. Хэлбэр: 2026-W50.</p>
+      <div className="sm:col-span-2">
+        <ImageField label="Брэндийн зураг" value={image} onChange={setImage} />
+      </div>
+      <p className="text-sm text-muted-foreground sm:col-span-2">Хоосон орхивол онцлохоос хасагдана. Хэлбэр: 2026-W50.</p>
     </Editor>
   );
 }
@@ -693,10 +837,9 @@ function LogEditor({ item, onClose, onSaved }: { item: LogItem; onClose: () => v
       onSubmit={() => backend(`/admin/logs/${item.id}`, { method: "PATCH", body: JSON.stringify({ detail }) })}
       onSaved={onSaved}
     >
-      <label className="block text-sm sm:col-span-2">
-        <span className="font-medium">Бичлэг</span>
-        <textarea value={detail} onChange={(event) => setDetail(event.target.value)} rows={3} className="mt-1.5 w-full rounded-lg border border-[#e4e4e4] px-3 py-2 outline-none focus:border-[#ff6a00]" />
-      </label>
+      <Field label="Бичлэг" className="sm:col-span-2">
+        <Textarea value={detail} onChange={(event) => setDetail(event.target.value)} rows={3} />
+      </Field>
     </Editor>
   );
 }
@@ -731,19 +874,34 @@ function Editor({
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="mb-4 rounded-md bg-white p-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="font-black">{title}</h3>
-        <button type="button" onClick={onClose} className="text-sm font-semibold text-[#666] hover:text-[#222]">
-          Болих
-        </button>
-      </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
-      {error ? <p className="mt-3 text-sm text-[#dc2626]">{error}</p> : null}
-      <button type="submit" disabled={pending} className="mt-4 h-10 rounded-full bg-[#222] px-5 text-sm font-semibold text-white hover:bg-black disabled:opacity-60">
-        {pending ? "Хадгалж байна" : "Хадгалах"}
-      </button>
-    </form>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={(event) => void submit(event)} className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Болих
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {pending ? "Хадгалж байна" : "Хадгалах"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Field({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  return (
+    <div className={cn("grid gap-2", className)}>
+      <Label>{label}</Label>
+      {children}
+    </div>
   );
 }
 
@@ -752,49 +910,90 @@ function TextField({
   value,
   onChange,
   placeholder,
+  type = "text",
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  type?: string;
 }) {
   return (
-    <label className="block text-sm">
-      <span className="font-medium">{label}</span>
-      <input value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={fieldClass} />
-    </label>
+    <Field label={label}>
+      <Input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
+    </Field>
   );
 }
 
-function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () => void }) {
+function RowActions({
+  onEdit,
+  onDelete,
+  message,
+  editLabel = "Засах",
+  deleteLabel = "Устгах",
+}: {
+  onEdit: () => void;
+  onDelete?: () => Promise<void>;
+  message?: string;
+  editLabel?: string;
+  deleteLabel?: string;
+}) {
+  const canWrite = useCanWrite();
+  if (!canWrite) return null;
   return (
-    <div className="flex shrink-0 gap-2">
-      <button type="button" onClick={onEdit} className="h-9 rounded-full border border-[#ddd] bg-white px-4 text-sm font-semibold hover:border-[#ff6a00]">
-        Засах
-      </button>
-      {onDelete ? (
-        <button type="button" onClick={onDelete} className="h-9 rounded-full border border-[#fecaca] bg-white px-4 text-sm font-semibold text-[#dc2626] hover:bg-[#fef2f2]">
-          Устгах
-        </button>
-      ) : null}
+    <div className="flex justify-end gap-2">
+      <Button type="button" variant="outline" size="sm" onClick={onEdit}>
+        {editLabel}
+      </Button>
+      {onDelete && message ? <DeleteButton label={deleteLabel} message={message} onDelete={onDelete} /> : null}
     </div>
   );
 }
 
-function ActionError({ message }: { message: string }) {
-  if (!message) return null;
-  return <p className="mb-3 text-sm text-[#dc2626]">{message}</p>;
+function DeleteButton({ label, message, onDelete }: { label: string; message: string; onDelete: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function confirm(event: { preventDefault: () => void }) {
+    event.preventDefault();
+    setPending(true);
+    setError("");
+    try {
+      await onDelete();
+      setOpen(false);
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "Устгаж чадсангүй");
+      setPending(false);
+    }
+  }
+
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant="destructive" size="sm">
+          {label}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Баталгаажуулах</AlertDialogTitle>
+          <AlertDialogDescription>{message}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>Болих</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" disabled={pending} onClick={(event) => void confirm(event)}>
+            {pending ? "Устгаж байна" : label}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }
 
-async function runDelete(path: string, message: string, setError: (value: string) => void, after: () => Promise<void>) {
-  if (!window.confirm(message)) return;
-  setError("");
-  try {
-    await backend(path, { method: "DELETE" });
-    await after();
-  } catch (reason) {
-    setError(reason instanceof ApiError ? reason.message : "Устгаж чадсангүй");
-  }
+async function remove(path: string) {
+  await backend(path, { method: "DELETE" });
 }
 
 function roleLabel(role: string) {
@@ -803,38 +1002,216 @@ function roleLabel(role: string) {
   return role;
 }
 
-function PagedList<T extends { id: string }>({
-  title,
-  path,
-  empty,
-  note,
-  reloadKey = 0,
-  render,
-}: {
-  title: string;
-  path: string;
-  empty: string;
-  note?: string;
-  reloadKey?: number;
-  render: (item: T) => ReactNode;
-}) {
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<Page<T> | null>(null);
-  const [error, setError] = useState("");
+type CategoryItem = {
+  id: string;
+  name: string;
+  parentId: string | null;
+  depth: number;
+};
+
+type CategoryDraft = { mode: "create"; parentId: string | null } | { mode: "edit"; item: CategoryItem };
+
+function CategoryList() {
+  const canWrite = useCanWrite();
+  const { tick, refresh } = useListRefresh();
+  const [items, setItems] = useState<CategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [draft, setDraft] = useState<CategoryDraft | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    backend<Page<T>>(`${path}?page=${page}`)
-      .then((next) => {
+    backend<{ items: CategoryItem[] }>("/admin/categories")
+      .then((data) => {
         if (!active) return;
-        setData(next);
+        setItems(data.items);
         setError("");
       })
       .catch((reason: unknown) => {
         if (!active) return;
         setError(reason instanceof Error ? reason.message : "Уншиж чадсангүй");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tick]);
+
+  const hidden = draft?.mode === "edit" ? new Set([draft.item.id, ...childIds(items, draft.item.id)]) : new Set<string>();
+  const parents = items.filter((item) => !hidden.has(item.id));
+
+  return (
+    <>
+      {draft ? (
+        <CategoryEditor
+          key={draft.mode === "edit" ? draft.item.id : `new-${draft.parentId ?? "root"}`}
+          title={draft.mode === "edit" ? `«${draft.item.name}» засах` : draft.parentId ? "Дэд ангилал нэмэх" : "Ангилал нэмэх"}
+          initialName={draft.mode === "edit" ? draft.item.name : ""}
+          initialParentId={draft.mode === "edit" ? draft.item.parentId : draft.parentId}
+          parents={parents}
+          onClose={() => setDraft(null)}
+          onSubmit={(name, parentId) =>
+            draft.mode === "edit"
+              ? backend(`/admin/categories/${draft.item.id}`, {
+                  method: "PATCH",
+                  body: JSON.stringify({ name, parentId }),
+                })
+              : backend("/admin/categories", { method: "POST", body: JSON.stringify({ name, parentId }) })
+          }
+          onSaved={async () => {
+            setDraft(null);
+            await refresh();
+          }}
+        />
+      ) : null}
+      <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+        <div className="flex flex-wrap items-end justify-between gap-2 border-b px-5 py-4">
+          <div>
+            <h2 className="text-base font-medium">Ангилал</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Үндсэн ангилал болон түүний доорх дэд ангилал.</p>
+          </div>
+          {canWrite ? (
+            <Button type="button" size="sm" onClick={() => setDraft({ mode: "create", parentId: null })}>
+              Ангилал нэмэх
+            </Button>
+          ) : null}
+        </div>
+        {error ? <p className="px-5 pt-3 text-sm text-destructive">{error}</p> : null}
+        {loading ? <p className="px-5 py-8 text-sm text-muted-foreground">Ачаалж байна</p> : null}
+        {!loading && items.length === 0 ? <p className="px-5 py-8 text-sm text-muted-foreground">Ангилал алга.</p> : null}
+        {!loading && items.length > 0 ? (
+          <ul className="px-3 py-3">
+            {items.map((item) => (
+              <li key={item.id} className="flex items-center gap-2 rounded-lg py-1.5 pr-2" style={{ paddingLeft: 8 + item.depth * 24 }}>
+                <span className="min-w-0 flex-1 truncate">
+                  {item.depth > 0 ? <span className="mr-2 text-muted-foreground">└</span> : null}
+                  <span className="font-medium">{item.name}</span>
+                </span>
+                {canWrite ? (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ mode: "create", parentId: item.id })}>
+                      Дэд нэмэх
+                    </Button>
+                    <RowActions
+                      onEdit={() => setDraft({ mode: "edit", item })}
+                      message={`«${item.name}» ангиллыг устгах уу?`}
+                      onDelete={async () => {
+                        await remove(`/admin/categories/${item.id}`);
+                        await refresh();
+                      }}
+                    />
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function childIds(items: CategoryItem[], id: string) {
+  const children = new Map<string, string[]>();
+  for (const item of items) {
+    if (!item.parentId) continue;
+    const list = children.get(item.parentId) ?? [];
+    list.push(item.id);
+    children.set(item.parentId, list);
+  }
+  const out: string[] = [];
+  const stack = [...(children.get(id) ?? [])];
+  while (stack.length) {
+    const current = stack.pop();
+    if (!current || out.includes(current)) continue;
+    out.push(current);
+    stack.push(...(children.get(current) ?? []));
+  }
+  return out;
+}
+
+function CategoryEditor({
+  title,
+  initialName,
+  initialParentId,
+  parents,
+  onClose,
+  onSubmit,
+  onSaved,
+}: {
+  title: string;
+  initialName: string;
+  initialParentId: string | null;
+  parents: CategoryItem[];
+  onClose: () => void;
+  onSubmit: (name: string, parentId: string | null) => Promise<unknown>;
+  onSaved: () => Promise<void>;
+}) {
+  const [name, setName] = useState(initialName);
+  const [parentId, setParentId] = useState(initialParentId ?? "root");
+  return (
+    <Editor title={title} onClose={onClose} onSubmit={() => onSubmit(name, parentId === "root" ? null : parentId)} onSaved={onSaved}>
+      <TextField label="Нэр" value={name} onChange={setName} />
+      <Field label="Эцэг ангилал">
+        <Select value={parentId} onValueChange={setParentId}>
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="root">Үндсэн ангилал</SelectItem>
+            {parents.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {`${"— ".repeat(item.depth)}${item.name}`}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+    </Editor>
+  );
+}
+
+function PagedTable<T extends { id: string }>({
+  title,
+  path,
+  empty,
+  note,
+  error,
+  reloadKey = 0,
+  columns,
+  renderRow,
+  action,
+}: {
+  title: string;
+  path: string;
+  empty: string;
+  note?: string;
+  error?: string;
+  reloadKey?: number;
+  columns: string[];
+  renderRow: (item: T) => ReactNode;
+  action?: ReactNode;
+}) {
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<Page<T> | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    backend<Page<T>>(`${path}${path.includes("?") ? "&" : "?"}page=${page}`)
+      .then((next) => {
+        if (!active) return;
+        setData(next);
+        setLoadError("");
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        setLoadError(reason instanceof Error ? reason.message : "Уншиж чадсангүй");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -856,61 +1233,59 @@ function PagedList<T extends { id: string }>({
   const to = Math.min(page * (data?.pageSize ?? 10), total);
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-2">
+    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b px-5 py-4">
         <div>
-          <h2 className="text-lg font-black">{title}</h2>
-          {note ? <p className="mt-1 text-sm text-[#666]">{note}</p> : null}
+          <h2 className="text-base font-medium">{title}</h2>
+          {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
         </div>
-        <p className="text-xs text-[#888]">{loading ? "Ачаалж байна" : `${from}–${to} / ${total}`}</p>
+        <div className="flex items-center gap-3">
+          {action}
+          <p className="text-xs text-muted-foreground">{loading ? "Ачаалж байна" : `${from}–${to} / ${total}`}</p>
+        </div>
       </div>
-      {error ? <p className="mt-3 text-sm text-[#dc2626]">{error}</p> : null}
-      <ul className="mt-4 divide-y divide-[#eee] rounded-md bg-white">
-        {!loading && data && data.items.length === 0 ? <li className="px-4 py-6 text-sm text-[#777]">{empty}</li> : null}
-        {(data?.items ?? []).map((item) => (
-          <li key={item.id}>{render(item)}</li>
-        ))}
-      </ul>
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          disabled={page <= 1 || loading}
-          onClick={() => setPage((current) => Math.max(1, current - 1))}
-          className="h-9 rounded-full border border-[#ddd] bg-white px-4 text-sm font-semibold disabled:opacity-40"
-        >
+      {error || loadError ? <p className="px-5 pt-3 text-sm text-destructive">{error || loadError}</p> : null}
+      <Table className="[&_td]:px-5 [&_td]:py-3 [&_th]:px-5">
+        <TableHeader>
+          <TableRow>
+            {columns.map((column) => (
+              <TableHead key={column || "actions"} className={column ? undefined : "w-40 text-right"}>
+                {column}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading ? (
+            <TableRow>
+              <TableCell colSpan={columns.length} className="py-8 text-muted-foreground">
+                Ачаалж байна
+              </TableCell>
+            </TableRow>
+          ) : null}
+          {!loading && data && data.items.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={columns.length} className="py-8 text-muted-foreground">
+                {empty}
+              </TableCell>
+            </TableRow>
+          ) : null}
+          {(data?.items ?? []).map((item) => (
+            <Fragment key={item.id}>{renderRow(item)}</Fragment>
+          ))}
+        </TableBody>
+      </Table>
+      <div className="flex items-center justify-between gap-3 border-t px-5 py-3">
+        <Button type="button" variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}>
           Өмнөх
-        </button>
-        <p className="text-sm text-[#666]">
+        </Button>
+        <p className="text-sm text-muted-foreground">
           {page} / {pageCount}
         </p>
-        <button
-          type="button"
-          disabled={page >= pageCount || loading}
-          onClick={() => setPage((current) => current + 1)}
-          className="h-9 rounded-full border border-[#ddd] bg-white px-4 text-sm font-semibold disabled:opacity-40"
-        >
+        <Button type="button" variant="outline" size="sm" disabled={page >= pageCount || loading} onClick={() => setPage((current) => current + 1)}>
           Дараах
-        </button>
+        </Button>
       </div>
-    </div>
-  );
-}
-
-function Row({ title, meta, href, extra }: { title: string; meta: string; href?: string; extra?: ReactNode }) {
-  const name = href ? (
-    <Link href={href} className="font-semibold hover:text-[#ff6a00]">
-      {title}
-    </Link>
-  ) : (
-    <p className="font-semibold">{title}</p>
-  );
-  return (
-    <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        {name}
-        <p className="mt-1 text-sm text-[#666]">{meta}</p>
-      </div>
-      {extra}
     </div>
   );
 }

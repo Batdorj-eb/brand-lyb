@@ -45,7 +45,7 @@ export function ImageField({
       <span className="font-medium">{label}</span>
       <div className="mt-1.5 flex flex-wrap items-center gap-3">
         {value ? <img src={mediaUrl(value)} alt="" className="h-20 w-20 rounded-md object-cover" /> : null}
-        <label className="inline-flex h-10 cursor-pointer items-center rounded-full border border-[#ddd] bg-white px-4 text-sm font-semibold hover:border-[#ff6a00]">
+        <label className="inline-flex h-10 cursor-pointer items-center rounded-full border border-border bg-card px-4 text-sm font-semibold hover:border-primary">
           {pending ? "Оруулж байна" : value ? "Зураг солих" : "Зураг оруулах"}
           <input
             type="file"
@@ -59,7 +59,7 @@ export function ImageField({
           />
         </label>
         {value ? (
-          <button type="button" onClick={() => onChange("")} className="text-sm font-semibold text-[#666] hover:text-[#222]">
+          <button type="button" onClick={() => onChange("")} className="text-sm font-semibold text-muted-foreground hover:text-foreground">
             Хасах
           </button>
         ) : null}

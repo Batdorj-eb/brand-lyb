@@ -64,19 +64,19 @@ export function HomeContent() {
         </article>
 
         <div className="grid gap-3">
-          <article className="flex min-h-[144px] flex-col justify-between rounded-md bg-[#e8f2ff] px-5 py-4 text-[#163a63]">
+          <article className="flex min-h-[144px] flex-col justify-between rounded-md bg-[#e8f2ff] px-5 py-4 text-[#163a63] dark:bg-[#172433] dark:text-[#d7e7ff]">
             <div>
-              <p className="text-[11px] font-bold tracking-[0.14em] text-[#2563eb]">ШИНЭ ХЭРЭГЛЭГЧ</p>
+              <p className="text-[11px] font-bold tracking-[0.14em] text-[#2563eb] dark:text-[#8eb6ff]">ШИНЭ ХЭРЭГЛЭГЧ</p>
               <h2 className="mt-1 text-xl font-bold">2 минутад танилцаарай</h2>
-              <p className="mt-1 text-sm text-[#3d5f86]">Дэлгүүр сонгох, хайх, бараа үзэх алхам.</p>
+              <p className="mt-1 text-sm text-[#3d5f86] dark:text-[#9eb6d6]">Дэлгүүр сонгох, хайх, бараа үзэх алхам.</p>
             </div>
             <span className="text-sm font-semibold">Хөтөч үзэх</span>
           </article>
-          <article className="flex min-h-[144px] flex-col justify-between rounded-md bg-[#fff1e8] px-5 py-4 text-[#7a3412]">
+          <article className="flex min-h-[144px] flex-col justify-between rounded-md bg-[#fff1e8] px-5 py-4 text-[#7a3412] dark:bg-[#2a1c12] dark:text-[#ffd8bf]">
             <div>
               <p className="text-[11px] font-bold tracking-[0.14em] text-[#ff6a00]">ОНЦЛОХ</p>
               <h2 className="mt-1 text-xl font-bold">Энэ долоо хоногийн сонголт</h2>
-              <p className="mt-1 text-sm text-[#9a5833]">Бүртгэлтэй дэлгүүрүүдийн шинэ орлого.</p>
+              <p className="mt-1 text-sm text-[#9a5833] dark:text-[#e0b089]">Бүртгэлтэй дэлгүүрүүдийн шинэ орлого.</p>
             </div>
             <span className="text-sm font-semibold">Бараа үзэх</span>
           </article>
@@ -92,11 +92,11 @@ export function HomeContent() {
           Зарах бараа
         </h2>
         {status === "error" ? (
-          <p className="mt-4 text-sm text-[#777]">{error}</p>
+          <p className="mt-4 text-sm text-muted-foreground">{error}</p>
         ) : status !== "ready" ? (
-          <p className="mt-4 text-sm text-[#777]">Ачаалж байна</p>
+          <p className="mt-4 text-sm text-muted-foreground">Ачаалж байна</p>
         ) : filtered.length === 0 ? (
-          <p className="mt-4 text-sm text-[#777]">Тохирох бараа алга.</p>
+          <p className="mt-4 text-sm text-muted-foreground">Тохирох бараа алга.</p>
         ) : (
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {filtered.map((product) => {
