@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Script from "next/script";
-import { ThemeBoot } from "@/components/theme-toggle";
+import { ThemeBoot } from "@/components/layout/theme-toggle";
 import { CatalogProvider } from "@/lib/catalog";
 import "./globals.css";
+import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({
@@ -12,8 +13,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Lyb",
-  description: "Олон дэлгүүр бараагаа Brand Lyb-ээр зардаг платформ.",
+  title: text.meta.root,
+  description: text.meta.rootDescription,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

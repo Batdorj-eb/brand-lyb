@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ProductForm } from "@/components/sell/product-form";
 import type { Store } from "@/lib/home-data";
 import type { SessionUser } from "@/components/admin/admin-app";
+import { text } from "@/lib/text";
 
 type Session = { user: SessionUser; store: Store | null };
 
@@ -30,17 +31,17 @@ export function SellForm() {
     };
   }, []);
 
-  if (session === "loading") return <p className="text-sm text-muted-foreground">Ачаалж байна</p>;
+  if (session === "loading") return <p className="text-sm text-muted-foreground">{text.loading}</p>;
   if (!session || session.user.role !== "store_admin" || !session.store) {
     return (
       <div className="rounded-2xl border border-border bg-card p-6 text-sm leading-6 text-foreground/80">
-        <p>Бараа нэмэхийн тулд дэлгүүрийн админаар нэвтэрнэ. Дэлгүүр байхгүй бол эхлээд бүртгүүлнэ.</p>
+        <p>{text.sell.gate}</p>
         <div className="mt-4 flex gap-4 font-semibold">
           <Link href="/admin/login" className="text-[#ff6a00]">
-            Нэвтрэх
+            {text.sell.login}
           </Link>
           <Link href="/register" className="text-foreground">
-            Дэлгүүр нээх
+            {text.sell.openStore}
           </Link>
         </div>
       </div>

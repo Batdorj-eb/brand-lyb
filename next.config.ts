@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return [{ source: "/", destination: "/home", permanent: false }];
+    return [{ source: "/home", destination: "/", permanent: false }];
   },
   cacheComponents: true,
   partialPrefetching: true,

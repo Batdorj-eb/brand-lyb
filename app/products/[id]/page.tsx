@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ProductView } from "@/components/product/product-view";
+import { ProductPage } from "@/components/product/product-page";
+import { text } from "@/lib/text";
 
 export const metadata: Metadata = {
-  title: "Lyb — Бараа",
+  title: text.meta.product,
 };
 
-export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-background" />}>
-      <ProductRoute params={params} />
+      <ProductPage params={params} />
     </Suspense>
   );
-}
-
-async function ProductRoute({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return <ProductView id={id} />;
 }

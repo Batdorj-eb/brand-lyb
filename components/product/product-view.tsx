@@ -2,12 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { RecordMissing } from "@/components/record-missing";
-import { SiteHeader } from "@/components/site-header";
-import { CatalogStatus } from "@/components/catalog-status";
+import { RecordMissing } from "@/components/catalog/record-missing";
+import { SiteHeader } from "@/components/layout/site-header";
+import { CatalogStatus } from "@/components/catalog/catalog-status";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { useCatalog } from "@/lib/catalog";
+import { brandName as lookupBrand, relatedProducts } from "@/lib/catalog-view";
+import { copyText, formatAccount, phoneDigits } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
+import { amountLine, callLabel, pageTitle, recipientLine, text } from "@/lib/text";
 import type { Product } from "@/lib/home-data";
 
 export function ProductView({ id }: { id: string }) {
@@ -18,32 +22,28 @@ export function ProductView({ id }: { id: string }) {
 
   useEffect(() => {
     if (!product) return;
-    document.title = `${product.name} — Lyb`;
+    document.title = pageTitle(product.name);
   }, [product]);
 
   if (status !== "ready") return <CatalogStatus />;
-  if (!product) return <RecordMissing title="Бараа олдсонгүй" />;
+  if (!product) return <RecordMissing title={text.product.missing} />;
 
-  const brand = brands.find((item) => item.slug === product.brandSlug);
   const store = stores.find((item) => item.slug === product.storeSlug);
-  const brandName = brand?.name ?? product.brandSlug;
+  const brandName = lookupBrand(brands, product.brandSlug);
   const storeName = store?.name ?? product.storeSlug;
-  const phone = store?.phone.replace(/[^\d+]/g, "") ?? "";
-  const related = products
-    .filter((item) => item.id !== product.id && (item.brandSlug === product.brandSlug || item.category === product.category))
-    .sort((a, b) => Number(b.brandSlug === product.brandSlug) - Number(a.brandSlug === product.brandSlug))
-    .slice(0, 4);
+  const phone = store ? phoneDigits(store.phone) : "";
+  const related = relatedProducts(products, product);
 
   return (
     <div className="min-h-dvh bg-[#f6f4f1] text-[#1a1917] dark:bg-[#141210] dark:text-[#f6f1ea]">
       <SiteHeader />
       <main className="mx-auto max-w-[1120px] px-4 py-8 sm:py-12">
         <nav aria-label="Байршил" className="flex flex-wrap items-center gap-2 text-[11px] tracking-[0.16em] text-[#8a8178] uppercase dark:text-[#b7aea3]">
-          <Link href="/home" className="hover:text-[#1a1917] dark:hover:text-[#f6f1ea]">
-            Нүүр
+          <Link href="/" className="hover:text-[#1a1917] dark:hover:text-[#f6f1ea]">
+            {text.home}
           </Link>
           <span aria-hidden="true">/</span>
-          <Link href={`/home?category=${encodeURIComponent(product.category)}`} className="hover:text-[#1a1917] dark:hover:text-[#f6f1ea]">
+          <Link href={`/?category=${encodeURIComponent(product.category)}`} className="hover:text-[#1a1917] dark:hover:text-[#f6f1ea]">
             {product.category}
           </Link>
           <span aria-hidden="true">/</span>
@@ -86,15 +86,13 @@ export function ProductView({ id }: { id: string }) {
                   type="button"
                   className="mt-8 inline-flex h-12 w-full max-w-md items-center justify-center bg-[#ff6a00] px-5 text-sm font-medium tracking-wide text-white hover:bg-[#e85f00]"
                 >
-                  Худалдан авах
+                  {text.buy}
                 </button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                  <DialogTitle>Худалдан авах</DialogTitle>
-                  <DialogDescription>
-                    дүн {product.price} 
-                  </DialogDescription>
+                  <DialogTitle>{text.buy}</DialogTitle>
+                  <DialogDescription>{amountLine(product.price)}</DialogDescription>
                 </DialogHeader>
                 {store?.accountNumber ? (
                   <div>
@@ -110,20 +108,20 @@ export function ProductView({ id }: { id: string }) {
                           void copyText(store.accountNumber ?? "");
                         }}
                       >
-                        {copied ? "Хуулсан" : "Хуулах"}
+                        {copied ? text.copied : text.copy}
                       </button>
                     </div>
-                    <p className="mt-2 text-sm text-muted-foreground">Хүлээн авагч: {store.owner}</p>
+                    <p className="mt-2 text-sm text-muted-foreground">{recipientLine(store.owner)}</p>
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">Дэлгүүр дансаа оруулаагүй байна. Утсаар тохиролцоно уу.</p>
+                  <p className="text-sm text-muted-foreground">{text.missingAccount}</p>
                 )}
               </DialogContent>
             </Dialog>
             {product.verified ? (
               <p className="mt-4 flex items-center gap-2 text-sm text-[#3f5c4b] dark:text-[#8dcea8]">
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#3f5c4b] dark:bg-[#8dcea8]" aria-hidden="true" />
-                Authentic — админ баталгаажуулсан
+                {text.authenticLine}
               </p>
             ) : null}
 
@@ -132,14 +130,14 @@ export function ProductView({ id }: { id: string }) {
             ) : null}
 
             <dl className="mt-8 max-w-md border-t border-[#e4dfd8] dark:border-white/10 text-sm">
-              <Fact label="Брэнд" value={brandName} href={`/brands/${product.brandSlug}`} />
-              <Fact label="Ангилал" value={product.category} href={`/home?category=${encodeURIComponent(product.category)}`} />
-              <Fact label="Дэлгүүр" value={storeName} href={`/shops/${product.storeSlug}`} />
+              <Fact label={text.brandLabel} value={brandName} href={`/brands/${product.brandSlug}`} />
+              <Fact label={text.category} value={product.category} href={`/?category=${encodeURIComponent(product.category)}`} />
+              <Fact label={text.store} value={storeName} href={`/shops/${product.storeSlug}`} />
             </dl>
 
             {store ? (
               <section className="mt-10 max-w-md border-t border-[#e4dfd8] dark:border-white/10 pt-8">
-                <p className="text-[11px] font-medium tracking-[0.22em] text-[#8a8178] dark:text-[#b7aea3] uppercase">Дэлгүүр</p>
+                <p className="text-[11px] font-medium tracking-[0.22em] text-[#8a8178] dark:text-[#b7aea3] uppercase">{text.store}</p>
                 <div className="mt-4 flex items-center gap-4">
                   {store.image ? (
                     <img src={mediaUrl(store.image)} alt="" className="h-14 w-14 object-cover" />
@@ -165,14 +163,14 @@ export function ProductView({ id }: { id: string }) {
                       href={`tel:${phone}`}
                       className="inline-flex h-12 flex-1 items-center justify-center bg-[#1a1917] px-5 text-sm tracking-wide text-white hover:bg-[#333] dark:bg-[#f6f1ea] dark:text-[#141210] dark:hover:bg-white"
                     >
-                      Залгах · {store.phone}
+                      {callLabel(store.phone)}
                     </a>
                   ) : null}
                   <a
                     href={`mailto:${store.email}`}
                     className="inline-flex h-12 flex-1 items-center justify-center border border-[#1a1917] px-5 text-sm tracking-wide hover:bg-white dark:border-white/30 dark:hover:bg-white/5"
                   >
-                    И-мэйл
+                    {text.email}
                   </a>
                 </div>
               </section>
@@ -182,13 +180,13 @@ export function ProductView({ id }: { id: string }) {
 
         {related.length > 0 ? (
           <section className="mt-16 border-t border-[#e4dfd8] dark:border-white/10 pt-10 sm:mt-20">
-            <h2 className="text-[11px] font-medium tracking-[0.22em] text-[#8a8178] dark:text-[#b7aea3] uppercase">Төстэй бараа</h2>
+            <h2 className="text-[11px] font-medium tracking-[0.22em] text-[#8a8178] dark:text-[#b7aea3] uppercase">{text.related}</h2>
             <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-4">
               {related.map((item) => (
                 <li key={item.id}>
                   <RelatedCard
                     product={item}
-                    brandName={brands.find((entry) => entry.slug === item.brandSlug)?.name ?? item.brandSlug}
+                    brandName={lookupBrand(brands, item.brandSlug)}
                   />
                 </li>
               ))}
@@ -196,39 +194,9 @@ export function ProductView({ id }: { id: string }) {
           </section>
         ) : null}
       </main>
-      <footer className="border-t border-[#e4dfd8] dark:border-white/10">
-        <div className="mx-auto flex max-w-[1120px] flex-col gap-1 px-4 py-6 text-sm text-[#8a8178] dark:text-[#b7aea3] sm:flex-row sm:items-center sm:justify-between">
-          <p>Lyb — дэлгүүрүүд бараагаа нэг платформоор зарна.</p>
-          <p>© 2026 Lyb</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
-}
-
-async function copyText(value: string) {
-  const pending = navigator.clipboard
-    ?.writeText(value)
-    .then(() => true)
-    .catch(() => false);
-  const timedOut = new Promise<boolean>((resolve) => {
-    window.setTimeout(() => resolve(false), 500);
-  });
-  const copied = pending ? await Promise.race([pending, timedOut]) : false;
-  if (copied) return;
-  const field = document.createElement("textarea");
-  field.value = value;
-  field.setAttribute("readonly", "");
-  field.style.position = "fixed";
-  field.style.left = "-9999px";
-  document.body.append(field);
-  field.select();
-  document.execCommand("copy");
-  field.remove();
-}
-
-function formatAccount(value: string) {
-  return value.replace(/(\d{4})(?=\d)/g, "$1 ");
 }
 
 function Fact({ label, value, href }: { label: string; value: string; href: string }) {

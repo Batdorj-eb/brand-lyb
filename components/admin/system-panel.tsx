@@ -2,10 +2,15 @@
 
 import { createContext, Fragment, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { ImageField } from "@/components/image-field";
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { HomeManager } from "@/components/admin/home-manager";
+import { ImageField } from "@/components/media/image-field";
 import { ApiError, backend } from "@/lib/backend";
 import { useCatalog } from "@/lib/catalog";
-import { weekLabel } from "@/lib/home-data";
+import { accessLabel, childIds, roleLabel } from "@/lib/admin";
+import { formatLogTime, rangeLabel } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
+import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +59,7 @@ type Page<T> = {
   items: T[];
 };
 
-type MenuId = "stores" | "users" | "admins" | "categories" | "products" | "brands" | "featured" | "logs" | "authentic";
+type MenuId = "home" | "stores" | "users" | "admins" | "categories" | "products" | "brands" | "featured" | "logs" | "authentic";
 
 type StoreItem = {
   id: string;
@@ -96,8 +101,28 @@ type BrandItem = {
   id: string;
   name: string;
   slug: string;
-  featuredWeek: string | null;
+  storeNames: string;
+  featuredFrom: string | null;
+  featuredUntil: string | null;
   image: string | null;
+};
+
+type FeatureKind = "product" | "brand" | "store";
+
+type FeaturedItem = {
+  id: string;
+  kind: FeatureKind;
+  targetId: string;
+  name: string;
+  href: string;
+  featuredFrom: string;
+  featuredUntil: string;
+};
+
+const featureKindLabel: Record<FeatureKind, string> = {
+  product: "Бараа",
+  brand: "Брэнд",
+  store: "Дэлгүүр",
 };
 
 type LogItem = {
@@ -110,6 +135,7 @@ type LogItem = {
 };
 
 const menus: { id: MenuId; label: string }[] = [
+  { id: "home", label: text.admin.manage },
   { id: "stores", label: "Дэлгүүр" },
   { id: "users", label: "Дэлгүүр эзэмшигч" },
   { id: "admins", label: "Админ" },
@@ -126,21 +152,6 @@ const WriteContext = createContext(true);
 function useCanWrite() {
   return useContext(WriteContext);
 }
-
-function accessLabel(access: string) {
-  return access === "readonly" ? "Зөвхөн унших" : "Бүтэн эрх";
-}
-
-const when = new Intl.DateTimeFormat("mn-MN", {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-  timeZone: "Asia/Ulaanbaatar",
-});
 
 export function SystemPanel({ selfId, access }: { selfId: string; access: AccessLevel }) {
   const [menu, setMenu] = useState<MenuId>("stores");
@@ -166,6 +177,7 @@ export function SystemPanel({ selfId, access }: { selfId: string; access: Access
         ))}
       </nav>
       <section className="min-w-0">
+        {menu === "home" ? <HomeManager canWrite={access === "full"} /> : null}
         {menu === "stores" ? <StoreList key="stores" /> : null}
         {menu === "users" ? <UserList key="users" selfId={selfId} role="store_admin" title="Дэлгүүр эзэмшигч" /> : null}
         {menu === "admins" ? <UserList key="admins" selfId={selfId} role="system_admin" title="Админ" /> : null}
@@ -301,10 +313,10 @@ function UserList({
               <TableCell>{item.storeName ?? "—"}</TableCell>
             ) : (
               <TableCell>
-                <Badge variant={item.access === "readonly" ? "secondary" : "default"}>{accessLabel(item.access)}</Badge>
+                <Badge variant={item.access === "readonly" ? "secondary" : "default"}>{accessLabel(item.access, text.admin.full, text.admin.readonly)}</Badge>
               </TableCell>
             )}
-            <TableCell className="whitespace-nowrap text-muted-foreground">{when.format(new Date(item.createdAt))}</TableCell>
+            <TableCell className="whitespace-nowrap text-muted-foreground">{formatLogTime(item.createdAt)}</TableCell>
             <TableCell className="text-right">
               <RowActions
                 onEdit={() => setEditing(item)}
@@ -339,15 +351,21 @@ function AuthenticList() {
   const { tick, refresh } = useListRefresh();
   const [editing, setEditing] = useState<ProductItem | null>(null);
   const [error, setError] = useState("");
+  const [ask, setAsk] = useState<ProductItem | null>(null);
+  const [pending, setPending] = useState(false);
   const canWrite = useCanWrite();
 
   async function verify(id: string) {
     setError("");
+    setPending(true);
     try {
       await backend(`/admin/products/${id}/verify`, { method: "POST" });
+      setAsk(null);
       await refresh();
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : "Баталгаажуулж чадсангүй");
+    } finally {
+      setPending(false);
     }
   }
 
@@ -386,7 +404,7 @@ function AuthenticList() {
               {item.verified ? (
                 <Badge>Authentic</Badge>
               ) : canWrite ? (
-                <Button type="button" size="sm" onClick={() => void verify(item.id)}>
+                <Button type="button" size="sm" onClick={() => { setError(""); setAsk(item); }}>
                   Батлах
                 </Button>
               ) : (
@@ -406,6 +424,20 @@ function AuthenticList() {
             </TableCell>
           </TableRow>
         )}
+      />
+      <ConfirmDialog
+        open={ask !== null}
+        onOpenChange={(open) => {
+          if (!open) setAsk(null);
+        }}
+        message={ask ? `«${ask.name}» бараанд Authentic тэмдэг өгөх үү?` : ""}
+        confirmLabel="Батлах"
+        pendingLabel="Хадгалж байна"
+        pending={pending}
+        error={error}
+        onConfirm={() => {
+          if (ask) void verify(ask.id);
+        }}
       />
     </>
   );
@@ -486,7 +518,7 @@ function BrandList() {
         path="/admin/brands"
         empty="Брэнд алга."
         reloadKey={tick}
-        columns={["Нэр", "Онцлох", ""]}
+        columns={["Нэр", "Дэлгүүр", ""]}
         renderRow={(item) => (
           <TableRow>
             <TableCell className="font-medium">
@@ -494,7 +526,7 @@ function BrandList() {
                 {item.name}
               </Link>
             </TableCell>
-            <TableCell>{item.featuredWeek ? weekLabel(item.featuredWeek) : "—"}</TableCell>
+            <TableCell>{item.storeNames || "—"}</TableCell>
             <TableCell className="text-right">
               <RowActions
                 onEdit={() => setEditing(item)}
@@ -515,41 +547,56 @@ function BrandList() {
 
 function FeaturedList() {
   const { tick, refresh } = useListRefresh();
-  const [editing, setEditing] = useState<BrandItem | null>(null);
+  const [editing, setEditing] = useState<FeaturedItem | null>(null);
+  const [creating, setCreating] = useState(false);
+  const canWrite = useCanWrite();
+
+  function close() {
+    setEditing(null);
+    setCreating(false);
+  }
 
   return (
     <>
-      {editing ? (
+      {creating || editing ? (
         <FeaturedEditor
-          key={editing.id}
+          key={editing?.id ?? "new"}
           item={editing}
-          onClose={() => setEditing(null)}
+          onClose={close}
           onSaved={async () => {
-            setEditing(null);
+            close();
             await refresh();
           }}
         />
       ) : null}
-      <PagedTable<BrandItem>
+      <PagedTable<FeaturedItem>
         title="Онцлох"
         path="/admin/featured"
-        empty="Онцлох брэнд алга."
+        empty="Онцлох зүйл алга."
         reloadKey={tick}
-        columns={["Брэнд", "Долоо хоног", ""]}
+        action={
+          canWrite ? (
+            <Button type="button" size="sm" onClick={() => setCreating(true)}>
+              Нэмэх
+            </Button>
+          ) : null
+        }
+        columns={["Төрөл", "Нэр", "Хугацаа", ""]}
         renderRow={(item) => (
           <TableRow>
+            <TableCell>{featureKindLabel[item.kind]}</TableCell>
             <TableCell className="font-medium">
-              <Link href={`/brands/${item.slug}`} className="hover:text-primary">
+              <Link href={item.href} className="hover:text-primary">
                 {item.name}
               </Link>
             </TableCell>
-            <TableCell>{weekLabel(item.featuredWeek ?? "")}</TableCell>
+            <TableCell>{rangeLabel(item.featuredFrom, item.featuredUntil)}</TableCell>
             <TableCell className="text-right">
               <RowActions
                 editLabel="Засах"
                 deleteLabel="Хасах"
                 onEdit={() => setEditing(item)}
-                message={`«${item.name}» брэндийг онцлохоос хасах уу? Брэнд өөрөө үлдэнэ.`}
+                message={`«${item.name}»-ийг онцлохоос хасах уу?`}
                 onDelete={async () => {
                   await remove(`/admin/featured/${item.id}`);
                   if (editing?.id === item.id) setEditing(null);
@@ -589,11 +636,11 @@ function LogList() {
         columns={["Огноо", "Хэн", "Бичлэг", ""]}
         renderRow={(item) => (
           <TableRow>
-            <TableCell className="whitespace-nowrap text-muted-foreground">{when.format(new Date(item.createdAt))}</TableCell>
+            <TableCell className="whitespace-nowrap text-muted-foreground">{formatLogTime(item.createdAt)}</TableCell>
             <TableCell>
               <p>{item.actorName ?? "Систем"}</p>
               <p className="text-xs text-muted-foreground">
-                {item.actorRole ? roleLabel(item.actorRole) : ""}
+                {item.actorRole ? roleLabel(item.actorRole, text.admin.systemAdmin, text.admin.storeAdmin) : ""}
                 {item.actorEmail ? ` · ${item.actorEmail}` : ""}
               </p>
             </TableCell>
@@ -710,8 +757,8 @@ function AccessField({ value, onChange }: { value: AccessLevel; onChange: (value
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="full">Бүтэн эрх</SelectItem>
-          <SelectItem value="readonly">Зөвхөн унших</SelectItem>
+          <SelectItem value="full">{text.admin.full}</SelectItem>
+          <SelectItem value="readonly">{text.admin.readonly}</SelectItem>
         </SelectContent>
       </Select>
     </Field>
@@ -729,7 +776,7 @@ function ProductEditor({ item, onClose, onSaved }: { item: ProductItem; onClose:
   const [image, setImage] = useState(item.image ?? "");
   const options = brands.some((brand) => brand.slug === item.brandSlug)
     ? brands
-    : [{ slug: item.brandSlug, name: item.brandName, featuredWeek: null, image: null }, ...brands];
+    : [{ slug: item.brandSlug, name: item.brandName, featuredFrom: null, featuredUntil: null, image: null }, ...brands];
   const categoryOptions = categories.includes(category) ? categories : [category, ...categories];
 
   return (
@@ -790,7 +837,8 @@ function ProductEditor({ item, onClose, onSaved }: { item: ProductItem; onClose:
 
 function BrandEditor({ item, onClose, onSaved }: { item: BrandItem; onClose: () => void; onSaved: () => Promise<void> }) {
   const [name, setName] = useState(item.name);
-  const [featuredWeek, setFeaturedWeek] = useState(item.featuredWeek ?? "");
+  const [featuredFrom, setFeaturedFrom] = useState(item.featuredFrom ?? "");
+  const [featuredUntil, setFeaturedUntil] = useState(item.featuredUntil ?? "");
   const [image, setImage] = useState(item.image ?? "");
   return (
     <Editor
@@ -799,31 +847,144 @@ function BrandEditor({ item, onClose, onSaved }: { item: BrandItem; onClose: () 
       onSubmit={() =>
         backend(`/admin/brands/${item.id}`, {
           method: "PATCH",
-          body: JSON.stringify({ name, featuredWeek, image: image || null }),
+          body: JSON.stringify({ name, featuredFrom: featuredFrom || null, featuredUntil: featuredUntil || null, image: image || null }),
         })
       }
       onSaved={onSaved}
     >
       <TextField label="Брэндийн нэр" value={name} onChange={setName} />
-      <TextField label="Онцлох долоо хоног" value={featuredWeek} onChange={setFeaturedWeek} placeholder="2026-W50" />
+      <TextField label="Эхлэх өдөр" type="date" value={featuredFrom} onChange={setFeaturedFrom} />
+      <TextField label="Дуусах өдөр" type="date" value={featuredUntil} onChange={setFeaturedUntil} />
       <div className="sm:col-span-2">
         <ImageField label="Брэндийн зураг" value={image} onChange={setImage} />
       </div>
-      <p className="text-sm text-muted-foreground sm:col-span-2">Хоосон орхивол онцлохоос хасагдана. Хэлбэр: 2026-W50.</p>
+      <p className="text-sm text-muted-foreground sm:col-span-2">
+        Хоёуланг нь хоосон орхивол онцлохоос хасагдана.
+        {featuredFrom && featuredUntil ? ` ${rangeLabel(featuredFrom, featuredUntil)}` : ""}
+      </p>
     </Editor>
   );
 }
 
-function FeaturedEditor({ item, onClose, onSaved }: { item: BrandItem; onClose: () => void; onSaved: () => Promise<void> }) {
-  const [featuredWeek, setFeaturedWeek] = useState(item.featuredWeek ?? "");
+function FeaturedEditor({
+  item,
+  onClose,
+  onSaved,
+}: {
+  item: FeaturedItem | null;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [kind, setKind] = useState<FeatureKind | "">(item?.kind ?? "");
+  const [query, setQuery] = useState("");
+  const [options, setOptions] = useState<{ id: string; name: string; detail: string; image: string | null }[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState(false);
+  const [targetId, setTargetId] = useState(item?.targetId ?? "");
+  const [targetName, setTargetName] = useState(item?.name ?? "");
+  const [featuredFrom, setFeaturedFrom] = useState(item?.featuredFrom ?? "");
+  const [featuredUntil, setFeaturedUntil] = useState(item?.featuredUntil ?? "");
+
+  useEffect(() => {
+    if (!kind) {
+      setOptions([]);
+      return;
+    }
+    let active = true;
+    setOptions([]);
+    setLoadingOptions(true);
+    const handle = setTimeout(() => {
+      const q = encodeURIComponent(query.trim());
+      backend<{ items: { id: string; name: string; detail: string; image: string | null }[] }>(`/admin/featured/options?kind=${kind}&q=${q}`)
+        .then((data) => {
+          if (active) setOptions(data.items);
+        })
+        .catch(() => {
+          if (active) setOptions([]);
+        })
+        .finally(() => {
+          if (active) setLoadingOptions(false);
+        });
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(handle);
+    };
+  }, [kind, query]);
+
+  function changeKind(next: FeatureKind) {
+    setKind(next);
+    setQuery("");
+    setTargetId("");
+    setTargetName("");
+  }
+
   return (
     <Editor
-      title={`${item.name} онцлох`}
+      title={item ? `${item.name} онцлох` : "Онцлох нэмэх"}
       onClose={onClose}
-      onSubmit={() => backend(`/admin/featured/${item.id}`, { method: "PATCH", body: JSON.stringify({ featuredWeek }) })}
+      onSubmit={() =>
+        backend(item ? `/admin/featured/${item.id}` : "/admin/featured", {
+          method: item ? "PATCH" : "POST",
+          body: JSON.stringify({ kind, targetId, featuredFrom, featuredUntil }),
+        })
+      }
       onSaved={onSaved}
     >
-      <TextField label="Долоо хоног" value={featuredWeek} onChange={setFeaturedWeek} placeholder="2026-W50" />
+      <Field label="Төрөл">
+        <Select value={kind || undefined} onValueChange={(next) => changeKind(next === "store" || next === "brand" ? next : "product")}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Төрөл сонгох" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="product">Бараа</SelectItem>
+            <SelectItem value="brand">Брэнд</SelectItem>
+            <SelectItem value="store">Дэлгүүр</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
+      <div className="hidden sm:block" />
+      {kind ? (
+        <div className="sm:col-span-2">
+          <TextField label="Хайх" value={query} onChange={setQuery} placeholder="Нэрээр хайх" />
+          <ul className="mt-2 rounded-md border border-border" style={{ height: 240, overflowY: "auto" }}>
+            {loadingOptions ? <li className="px-3 py-2 text-sm text-muted-foreground">Ачаалж байна</li> : null}
+            {!loadingOptions && options.length === 0 ? <li className="px-3 py-2 text-sm text-muted-foreground">Олдсонгүй</li> : null}
+            {options.map((option) => (
+              <li key={option.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTargetId(option.id);
+                    setTargetName(option.name);
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted",
+                    targetId === option.id && "bg-primary/10 text-primary",
+                  )}
+                >
+                  {option.image ? (
+                    <img src={mediaUrl(option.image)} alt="" className="rounded-md object-cover" style={{ width: 40, height: 40, flexShrink: 0 }} />
+                  ) : (
+                    <span className="grid place-items-center rounded-md bg-muted text-xs font-bold" style={{ width: 40, height: 40, flexShrink: 0 }}>
+                      {option.name.slice(0, 1)}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate font-medium">{option.name}</span>
+                  {option.detail ? <span className="max-w-28 shrink-0 truncate text-xs text-muted-foreground">{option.detail}</span> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-muted-foreground">{targetName ? `Сонгосон: ${targetName}` : "Жагсаалтаас нэгийг сонгоно."}</p>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground sm:col-span-2">Эхлээд төрлөө сонгоно. Дараа нь тухайн төрлийн жагсаалт гарна.</p>
+      )}
+      <TextField label="Эхлэх өдөр" type="date" value={featuredFrom} onChange={setFeaturedFrom} />
+      <TextField label="Дуусах өдөр" type="date" value={featuredUntil} onChange={setFeaturedUntil} />
+      <p className="text-sm text-muted-foreground sm:col-span-2">
+        {featuredFrom && featuredUntil ? rangeLabel(featuredFrom, featuredUntil) : "Эхлэх болон дуусах өдрийг сонгоно."}
+      </p>
     </Editor>
   );
 }
@@ -859,15 +1020,22 @@ function Editor({
 }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [ask, setAsk] = useState(false);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setAsk(true);
+  }
+
+  async function run() {
     setPending(true);
     setError("");
     try {
       await onSubmit();
+      setAsk(false);
       await onSaved();
     } catch (reason) {
+      setAsk(false);
       setError(reason instanceof ApiError ? reason.message : "Хадгалж чадсангүй");
       setPending(false);
     }
@@ -879,7 +1047,7 @@ function Editor({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={(event) => void submit(event)} className="grid gap-4">
+        <form onSubmit={submit} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">{children}</div>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           <DialogFooter>
@@ -892,6 +1060,15 @@ function Editor({
           </DialogFooter>
         </form>
       </DialogContent>
+      <ConfirmDialog
+        open={ask}
+        onOpenChange={setAsk}
+        message="Хадгалах уу?"
+        confirmLabel="Хадгалах"
+        pendingLabel="Хадгалж байна"
+        pending={pending}
+        onConfirm={() => void run()}
+      />
     </Dialog>
   );
 }
@@ -994,12 +1171,6 @@ function DeleteButton({ label, message, onDelete }: { label: string; message: st
 
 async function remove(path: string) {
   await backend(path, { method: "DELETE" });
-}
-
-function roleLabel(role: string) {
-  if (role === "system_admin") return "системийн админ";
-  if (role === "store_admin") return "дэлгүүрийн админ";
-  return role;
 }
 
 type CategoryItem = {
@@ -1112,25 +1283,6 @@ function CategoryList() {
       </div>
     </>
   );
-}
-
-function childIds(items: CategoryItem[], id: string) {
-  const children = new Map<string, string[]>();
-  for (const item of items) {
-    if (!item.parentId) continue;
-    const list = children.get(item.parentId) ?? [];
-    list.push(item.id);
-    children.set(item.parentId, list);
-  }
-  const out: string[] = [];
-  const stack = [...(children.get(id) ?? [])];
-  while (stack.length) {
-    const current = stack.pop();
-    if (!current || out.includes(current)) continue;
-    out.push(current);
-    stack.push(...(children.get(current) ?? []));
-  }
-  return out;
 }
 
 function CategoryEditor({

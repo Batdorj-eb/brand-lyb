@@ -2,13 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ImageField } from "@/components/image-field";
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { ImageField } from "@/components/media/image-field";
 import { ProductForm } from "@/components/sell/product-form";
-import { VerifiedBadge } from "@/components/verified-badge";
+import { VerifiedBadge } from "@/components/catalog/verified-badge";
 import { ApiError, backend } from "@/lib/backend";
 import { useCatalog } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import type { Store } from "@/lib/home-data";
+import { text } from "@/lib/text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,8 +20,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 type MenuId = "store" | "products";
 
 const menus: { id: MenuId; label: string }[] = [
-  { id: "store", label: "Миний дэлгүүр" },
-  { id: "products", label: "Бараа" },
+  { id: "store", label: text.admin.myStore },
+  { id: "products", label: text.admin.products },
 ];
 
 export function StorePanel({ store }: { store: Store }) {
@@ -66,9 +68,14 @@ function StoreForm({ store }: { store: Store }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
+  const [ask, setAsk] = useState(false);
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setAsk(true);
+  }
+
+  async function save() {
     setPending(true);
     setError("");
     setNotice("");
@@ -87,7 +94,9 @@ function StoreForm({ store }: { store: Store }) {
       });
       await reload();
       setNotice("Дэлгүүрийн мэдээлэл шинэчлэгдлээ.");
+      setAsk(false);
     } catch (reason) {
+      setAsk(false);
       setError(reason instanceof ApiError ? reason.message : "Хадгалж чадсангүй");
     } finally {
       setPending(false);
@@ -122,6 +131,15 @@ function StoreForm({ store }: { store: Store }) {
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         {notice ? <p className="text-sm text-[#067647] dark:text-[#8dcea8]">{notice}</p> : null}
       </div>
+      <ConfirmDialog
+        open={ask}
+        onOpenChange={setAsk}
+        message="Дэлгүүрийн мэдээллийг хадгалах уу?"
+        confirmLabel="Хадгалах"
+        pendingLabel="Хадгалж байна"
+        pending={pending}
+        onConfirm={() => void save()}
+      />
     </form>
   );
 }

@@ -10,12 +10,15 @@ export type Store = {
   image: string | null;
   bankName?: string;
   accountNumber?: string;
+  featuredFrom?: string | null;
+  featuredUntil?: string | null;
 };
 
 export type Brand = {
   slug: string;
   name: string;
-  featuredWeek: string | null;
+  featuredFrom: string | null;
+  featuredUntil: string | null;
   image: string | null;
 };
 
@@ -29,28 +32,10 @@ export type Product = {
   description: string;
   verified: boolean;
   image: string | null;
+  featuredFrom?: string | null;
+  featuredUntil?: string | null;
 };
 
-export const categories = [
-  "Электроник",
-  "Эмэгтэй хувцас",
-  "Эрэгтэй хувцас",
-  "Спорт, аялал",
-  "Гоо сайхан",
-  "Гэр ахуй",
-  "Тоглоом",
-  "Ном",
-];
-
-export const currentWeek = "2026-W50";
-
-export function weekLabel(week: string) {
-  const [year, raw] = week.split("-W");
-  return `${year} · ${Number(raw)}-р долоо хоног`;
-}
-
-export function formatPrice(raw: string) {
-  const digits = raw.replace(/[^\d]/g, "");
-  if (!digits) return "";
-  return `${Number(digits).toLocaleString("en-US")}₮`;
-}
+export const emptyStores: Store[] = [];
+export const emptyBrands: Brand[] = [];
+export const emptyProducts: Product[] = [];

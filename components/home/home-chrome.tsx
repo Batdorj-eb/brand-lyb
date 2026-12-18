@@ -4,15 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCatalog } from "@/lib/catalog";
+import { homePath } from "@/lib/catalog-view";
 import { mediaUrl } from "@/lib/media";
-import { LogoMark } from "@/components/logo-mark";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { text } from "@/lib/text";
+import { HomeMark } from "@/components/layout/home-mark";
+import { LogoMark } from "@/components/layout/logo-mark";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function HomeChrome() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { stores, categories } = useCatalog();
-  const category = searchParams.get("category") ?? "Бүх ангилал";
+  const category = searchParams.get("category") ?? text.allCategories;
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -46,31 +49,26 @@ export function HomeChrome() {
   }, []);
 
   function pushFilters(next: { q?: string; category?: string }) {
-    const params = new URLSearchParams();
-    const q = (next.q ?? query).trim();
-    const nextCategory = next.category ?? category;
-    if (q) params.set("q", q);
-    if (nextCategory && nextCategory !== "Бүх ангилал") params.set("category", nextCategory);
-    router.push(params.size ? `/home?${params}` : "/home");
+    router.push(homePath(next.q ?? query, next.category ?? category, text.allCategories));
   }
 
   return (
     <div className="bg-card dark:bg-[#161513]">
       <div className="bg-[#fff4e8] text-[#6b4514] dark:bg-[#2a1c12] dark:text-[#f3c7a2]">
         <div className="mx-auto flex h-10 max-w-[1200px] items-center justify-between gap-3 px-4 text-[13px]">
-          <p className="truncate">Brand Lyb — дэлгүүрээ нээж, бараагаа зар.</p>
+          <p className="truncate">{text.promo}</p>
           <Link href="/register" className="shrink-0 rounded-full bg-[#ff6a00] px-3 py-1 text-xs font-semibold text-white">
-            Дэлгүүр үүсгэх
+            {text.createStore}
           </Link>
         </div>
       </div>
 
       <header className="bg-[#2a2a2a] text-white dark:bg-[#0e0d0c]">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4">
-          <Link href="/home" className="flex shrink-0 flex-col justify-center">
+          <Link href="/" className="flex shrink-0 flex-col justify-center">
             <LogoMark className="h-7 w-auto" />
-            <span className="sr-only">LYB</span>
-            <span className="mt-1 hidden text-[11px] leading-none text-white/65 sm:block">Олон дэлгүүр · нэг хаяг</span>
+            <span className="sr-only">{text.mark}</span>
+            <span className="mt-1 hidden text-[11px] leading-none text-white/65 sm:block">{text.tagline}</span>
           </Link>
           <div className="ml-auto flex items-center">
             <ThemeToggle />
@@ -78,15 +76,15 @@ export function HomeChrome() {
         </div>
       </header>
 
-      <nav aria-label="Бүртгэлтэй дэлгүүрүүд" className="relative z-20 border-b border-border">
+      <nav aria-label={text.shopsNav} className="relative z-20 border-b border-border">
         <div className="no-scrollbar mx-auto flex max-w-[1200px] items-start gap-1 overflow-x-auto px-3 py-3 lg:overflow-visible">
           <Link
-            href="/home"
+            href="/"
             aria-current="page"
             className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-md px-1 py-1 text-[#ff6a00]"
           >
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#fff1e8] text-sm font-black dark:bg-[#3a2418]">Н</span>
-            <span className="text-[12px] font-semibold leading-none">Нүүр</span>
+            <HomeMark />
+            <span className="text-[12px] font-semibold leading-none">{text.homeNav}</span>
           </Link>
           {visibleShops.map((shop) => (
             <Link
@@ -110,7 +108,7 @@ export function HomeChrome() {
                 className="flex w-[84px] flex-col items-center gap-1.5 rounded-md px-1 py-1 text-[#444] hover:bg-[#fafafa] dark:text-[#d8d2ca] dark:hover:bg-white/5"
               >
                 <span className="grid h-9 w-9 place-items-center rounded-lg border border-[#e5e5e5] text-xs font-bold dark:border-white/15">···</span>
-                <span className="text-[12px] leading-tight">Бусад дэлгүүр</span>
+                <span className="text-[12px] leading-tight">{text.moreShops}</span>
               </button>
               {moreOpen ? (
                 <div className="absolute right-0 z-30 mt-1 w-64 rounded-lg border border-border bg-card p-2 shadow-lg">
@@ -158,8 +156,8 @@ export function HomeChrome() {
               <span aria-hidden="true">▾</span>
             </button>
             {categoryOpen ? (
-              <ul role="listbox" aria-label="Ангилал" className="absolute left-0 z-30 mt-1 max-h-80 w-52 overflow-auto rounded-lg border border-border bg-popover py-1 text-popover-foreground shadow-lg">
-                {["Бүх ангилал", ...categories].map((item) => (
+              <ul role="listbox" aria-label={text.category} className="absolute left-0 z-30 mt-1 max-h-80 w-52 overflow-auto rounded-lg border border-border bg-popover py-1 text-popover-foreground shadow-lg">
+                {[text.allCategories, ...categories].map((item) => (
                   <li key={item}>
                     <button
                       type="button"
@@ -182,11 +180,11 @@ export function HomeChrome() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground"
-            placeholder="Брэнд, барааны нэр эсвэл дэлгүүр"
-            aria-label="Хайлт"
+            placeholder={text.searchPlaceholder}
+            aria-label={text.searchLabel}
           />
           <button type="submit" className="grid w-12 shrink-0 place-items-center bg-[#2a2a2a] text-sm font-semibold text-white hover:bg-black dark:bg-primary dark:text-primary-foreground dark:hover:bg-[#e45f00]">
-            Хайх
+            {text.search}
           </button>
         </form>
         <div className="no-scrollbar flex gap-x-5 gap-y-2 overflow-x-auto py-3 text-[13px] text-muted-foreground">
@@ -194,7 +192,7 @@ export function HomeChrome() {
             <button
               key={item}
               type="button"
-              onClick={() => pushFilters({ q: query, category: item === category ? "Бүх ангилал" : item })}
+              onClick={() => pushFilters({ q: query, category: item === category ? text.allCategories : item })}
               className={`shrink-0 hover:text-[#ff6a00] ${item === category ? "font-semibold text-[#ff6a00]" : ""}`}
             >
               {item}

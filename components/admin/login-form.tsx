@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeAdminNext } from "@/lib/forms";
+import { text } from "@/lib/text";
 
 export function LoginForm() {
   const router = useRouter();
@@ -23,17 +25,17 @@ export function LoginForm() {
     const data = (await response.json()) as { error?: string };
     setPending(false);
     if (!response.ok) {
-      setError(data.error ?? "Нэвтрэж чадсангүй");
+      setError(data.error ?? text.login.failed);
       return;
     }
-    router.push(safeNext(params.get("next")));
+    router.push(safeAdminNext(params.get("next")));
     router.refresh();
   }
 
   return (
     <form onSubmit={onSubmit} className="rounded-2xl border border-border bg-card p-6 sm:p-8">
       <label className="block text-sm">
-        <span className="font-medium">И-мэйл</span>
+        <span className="font-medium">{text.email}</span>
         <input
           type="email"
           value={email}
@@ -43,7 +45,7 @@ export function LoginForm() {
         />
       </label>
       <label className="mt-4 block text-sm">
-        <span className="font-medium">Нууц үг</span>
+        <span className="font-medium">{text.password}</span>
         <input
           type="password"
           value={password}
@@ -58,17 +60,12 @@ export function LoginForm() {
         disabled={pending}
         className="mt-5 h-11 rounded-full bg-[#ff6a00] px-6 text-sm font-semibold text-white hover:bg-[#e45f00] disabled:opacity-60"
       >
-        {pending ? "Нэвтэрч байна" : "Нэвтрэх"}
+        {pending ? text.login.pending : text.login.submit}
       </button>
       <div className="mt-6 space-y-1 text-xs leading-5 text-muted-foreground">
-        <p>Системийн админ: admin@brandlyb.mn / admin123</p>
-        <p>Дэлгүүрийн админ жишээ: nomad@lyb.shop / store123</p>
+        <p>{text.login.systemHint}</p>
+        <p>{text.login.storeHint}</p>
       </div>
     </form>
   );
-}
-
-function safeNext(value: string | null) {
-  if (!value || !value.startsWith("/admin") || value.startsWith("//") || value.startsWith("/admin/login")) return "/admin";
-  return value;
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { VerifiedBadge } from "@/components/verified-badge";
+import { VerifiedBadge } from "@/components/catalog/verified-badge";
 import type { Product } from "@/lib/home-data";
 import { mediaUrl } from "@/lib/media";
 

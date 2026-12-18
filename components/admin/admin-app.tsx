@@ -2,13 +2,39 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogoMark } from "@/components/logo-mark";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { LogoMark } from "@/components/layout/logo-mark";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import type { Store } from "@/lib/home-data";
+import { text } from "@/lib/text";
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { StorePanel } from "@/components/admin/store-panel";
 import { SystemPanel } from "@/components/admin/system-panel";
+
+function LogoutButton({ onLogout }: { onLogout: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+        {text.admin.logout}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        message="Гарах уу?"
+        confirmLabel={text.admin.logout}
+        pending={pending}
+        onConfirm={() => {
+          setPending(true);
+          void onLogout();
+        }}
+      />
+    </>
+  );
+}
 
 export type SessionUser = {
   id: string;
@@ -50,7 +76,7 @@ export function AdminApp() {
   if (!session) {
     return (
       <div className="min-h-dvh bg-muted/40 text-foreground">
-        <p className="px-4 py-8 text-sm text-muted-foreground">Ачаалж байна</p>
+        <p className="px-4 py-8 text-sm text-muted-foreground">{text.loading}</p>
       </div>
     );
   }
@@ -63,17 +89,15 @@ export function AdminApp() {
             <LogoMark className="h-7 w-auto" />
             <Separator orientation="vertical" className="h-6" />
             <div className="min-w-0">
-              <p className="text-sm font-medium">Системийн админ</p>
+              <p className="text-sm font-medium">{text.admin.systemTitle}</p>
               <p className="truncate text-xs text-muted-foreground">
-                {session.user.name} · {session.user.access === "readonly" ? "Зөвхөн унших" : "Бүтэн эрх"}
+                {session.user.name} · {session.user.access === "readonly" ? text.admin.readonly : text.admin.full}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Button type="button" variant="outline" onClick={() => void logout()}>
-              Гарах
-            </Button>
+            <LogoutButton onLogout={logout} />
           </div>
         </header>
         <main className="mx-auto max-w-[1280px] px-4 py-6">
@@ -90,24 +114,22 @@ export function AdminApp() {
           <LogoMark className="h-7 w-auto" />
           <Separator orientation="vertical" className="h-6" />
           <div className="min-w-0">
-            <p className="text-sm font-medium">Дэлгүүрийн админ</p>
+            <p className="text-sm font-medium">{text.admin.storeTitle}</p>
             <p className="truncate text-xs text-muted-foreground">
-              {session.store?.name ?? "Дэлгүүр"} · {session.user.name}
+              {session.store?.name ?? text.store} · {session.user.name}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Button type="button" variant="outline" onClick={() => void logout()}>
-            Гарах
-          </Button>
+          <LogoutButton onLogout={logout} />
         </div>
       </header>
       <main className="mx-auto max-w-[1280px] px-4 py-6">
         {session.store ? (
           <StorePanel store={session.store} />
         ) : (
-          <p className="text-sm text-muted-foreground">Энэ хэрэглэгчид дэлгүүр холбогдоогүй байна.</p>
+          <p className="text-sm text-muted-foreground">{text.admin.noStore}</p>
         )}
       </main>
     </div>

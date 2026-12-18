@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BrandView } from "@/components/brand/brand-view";
+import { BrandPage } from "@/components/brand/brand-page";
+import { text } from "@/lib/text";
 
 export const metadata: Metadata = {
-  title: "Lyb — Брэнд",
+  title: text.meta.brand,
 };
 
-export default function BrandPage({ params }: { params: Promise<{ slug: string }> }) {
+export default function Page({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-background" />}>
-      <BrandRoute params={params} />
+      <BrandPage params={params} />
     </Suspense>
   );
-}
-
-async function BrandRoute({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  return <BrandView slug={slug} />;
 }

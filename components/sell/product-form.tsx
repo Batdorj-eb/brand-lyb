@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ImageField } from "@/components/image-field";
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { ImageField } from "@/components/media/image-field";
 import { ApiError, backend } from "@/lib/backend";
 import { useCatalog } from "@/lib/catalog";
-import { formatPrice, type Product } from "@/lib/home-data";
+import { formatPrice } from "@/lib/format";
+import type { Product } from "@/lib/home-data";
 
 export function ProductForm({ storeName, stay = false, embedded = false }: { storeName: string; stay?: boolean; embedded?: boolean }) {
   const router = useRouter();
@@ -16,12 +18,12 @@ export function ProductForm({ storeName, stay = false, embedded = false }: { sto
   const [description, setDescription] = useState("");
   const [brandSlug, setBrandSlug] = useState("");
   const [newBrandName, setNewBrandName] = useState("");
-  const [featureThisWeek, setFeatureThisWeek] = useState(false);
   const [image, setImage] = useState("");
   const [newBrandImage, setNewBrandImage] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
+  const [ask, setAsk] = useState(false);
 
   useEffect(() => {
     if (!brandSlug && brands[0]) setBrandSlug(brands[0].slug);
@@ -40,6 +42,11 @@ export function ProductForm({ storeName, stay = false, embedded = false }: { sto
     }
     setError("");
     setNotice("");
+    setAsk(true);
+  }
+
+  async function create() {
+    const formatted = formatPrice(price);
     setPending(true);
     try {
       const data = await backend<{ product: Product }>("/store/products", {
@@ -51,7 +58,6 @@ export function ProductForm({ storeName, stay = false, embedded = false }: { sto
           description,
           brandSlug: brandSlug === "__new" ? "" : brandSlug,
           newBrandName: brandSlug === "__new" ? newBrandName : "",
-          featureThisWeek,
           image: image || null,
           newBrandImage: brandSlug === "__new" ? newBrandImage || null : null,
         }),
@@ -63,15 +69,17 @@ export function ProductForm({ storeName, stay = false, embedded = false }: { sto
         setCategory("");
         setDescription("");
         setNewBrandName("");
-        setFeatureThisWeek(false);
         setImage("");
         setNewBrandImage("");
         setNotice("Бараа нэмэгдлээ.");
+        setAsk(false);
         setPending(false);
         return;
       }
+      setAsk(false);
       router.push(`/products/${data.product.id}`);
     } catch (reason) {
+      setAsk(false);
       setPending(false);
       setError(reason instanceof ApiError ? reason.message : "Бараа нэмж чадсангүй");
     }
@@ -127,17 +135,21 @@ export function ProductForm({ storeName, stay = false, embedded = false }: { sto
           <span className="font-medium">Тайлбар</span>
           <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground outline-none focus:border-primary" />
         </label>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={featureThisWeek} onChange={(event) => setFeatureThisWeek(event.target.checked)} className="mt-1" />
-          <span>Энэ брендийг энэ 7 хоногт нүүрэнд төлбөртэй харуулах</span>
-        </label>
       </div>
       {error ? <p className="mt-4 text-sm text-[#dc2626]">{error}</p> : null}
       {notice ? <p className="mt-4 text-sm font-medium text-[#067647] dark:text-[#8dcea8]">{notice}</p> : null}
-      <p className="mt-4 text-xs leading-5 text-muted-foreground">Бараа тэмдэггүйгээр шууд зарагдна. Төлбөрийн гарц холбогдоогүй тул featured слотыг тэмдэглэх төдий.</p>
       <button type="submit" disabled={pending} className="mt-4 h-11 rounded-full bg-[#ff6a00] px-6 text-sm font-semibold text-white hover:bg-[#e45f00] disabled:opacity-60">
-        {pending ? "Хадгалж байна" : "Зарах"}
+        {pending ? "Хадгалж байна" : "Нэмэх"}
       </button>
+      <ConfirmDialog
+        open={ask}
+        onOpenChange={setAsk}
+        message="Бараа нэмэх үү?"
+        confirmLabel="Нэмэх"
+        pendingLabel="Хадгалж байна"
+        pending={pending}
+        onConfirm={() => void create()}
+      />
     </form>
   );
 }
